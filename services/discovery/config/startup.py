@@ -1,6 +1,7 @@
 """Serialize startup schema changes within this service's own database."""
 from contextlib import contextmanager
 import os
+from time import monotonic, sleep
 
 from django.core.management import call_command
 from django.db import connection, OperationalError
@@ -29,7 +30,27 @@ def migration_lock():
                                ["bassline-schema-migrations"])
 
 
+def wait_for_database(seconds=150, pause=2):
+    """Wait here while a paused database resumes.
+
+    The driver wrapper does not retry a login timeout, and exiting leaves the platform to restart the
+    container after a growing delay. A last attempt can still run about a minute past the limit, so the
+    limit leaves room inside the startup probe's five minutes for that, the migration lock and migrations.
+    """
+    deadline = monotonic() + seconds
+    while True:
+        try:
+            connection.ensure_connection()
+            return
+        except OperationalError:
+            if monotonic() >= deadline:
+                raise
+            print("Database not ready yet; trying again.", flush=True)
+            sleep(pause)
+
+
 def initialize():
+    wait_for_database()
     with migration_lock():
         call_command("migrate", interactive=False)
         if os.environ.get("IMPORT_SPLIT_DATA"):

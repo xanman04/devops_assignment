@@ -8,7 +8,7 @@ from django.http import FileResponse, JsonResponse
 from django.views.decorators.http import require_GET
 
 from discovery import services
-from discovery.models import DJProfile, Event, GenreCategory
+from discovery.models import DJProfile, Event, GenreCategory, GenreListeningReference
 from .api import endpoint
 
 
@@ -95,6 +95,21 @@ def poster(request, event_id):
 @endpoint
 def artists(request):
     return JsonResponse({"artists": [artist_json(a) for a in DJProfile.objects.prefetch_related("categories")]})
+
+
+@require_GET
+@endpoint
+def artist_credits(request):
+    """Artists credited on the curated listening examples, for Discover; ?q= may repeat with spelling variants."""
+    references = GenreListeningReference.objects.all()
+    matches = Q()
+    for term in [value.strip()[:200] for value in request.GET.getlist("q")[:5] if value.strip()]:
+        matches |= Q(title__icontains=term) | Q(artist_credit__icontains=term) | Q(tags__name__icontains=term)
+    credits = {}
+    for reference in references.filter(matches).order_by("display_order", "id")[:200]:
+        if name := reference.artist_credit.strip():
+            credits.setdefault(name.casefold(), reference_json(reference))
+    return JsonResponse({"credits": list(credits.values())[:24]})
 
 
 @require_GET

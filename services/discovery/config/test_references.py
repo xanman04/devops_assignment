@@ -124,6 +124,33 @@ class CollectionTests(Fixture):
         data = self.call('/api/account/collection/').json()
         self.assertEqual((len(data['cards']), data['achievements'], data['followed']), (2, [], 0))
 
+    def test_card_genre_follows_the_display_order_and_carries_its_poster(self):
+        first = services.save_category(actor=self.admin, data={
+            'name': 'Techno', 'color': '#5b21b6', 'description': 'Music', 'display_order': 0})
+        self.category.display_order = 5
+        self.category.save(update_fields=['display_order'])
+        night = self.attend(self.organiser, 1)[0]
+        night.categories.add(first)
+        night.demo_poster = 'demo-posters/blue-hour.webp'
+        night.save(update_fields=['demo_poster'])
+        card = self.call('/api/account/collection/').json()['cards'][0]
+        self.assertEqual((card['genre'], card['color']), ('Techno', '#5b21b6'))
+        self.assertEqual((card['has_poster'], card['demo_poster']), (False, 'demo-posters/blue-hour.webp'))
+        night.demo_poster = '../private.webp'
+        night.save(update_fields=['demo_poster'])
+        self.assertEqual(self.call('/api/account/collection/').json()['cards'][0]['demo_poster'], '')
+
+    def test_followed_events_are_listed_by_when_they_were_followed(self):
+        soon, later = self.event('Soon', days=2), self.event('Later', days=9)
+        services.follow_event(actor=self.other, event_id=soon.pk)
+        for event in (later, soon):
+            services.follow_event(actor=self.organiser, event_id=event.pk)
+        services.follow_event(actor=self.other, event_id=later.pk)
+        followed = self.call('/api/my-events/').json()['followed']
+        self.assertEqual([event['id'] for event in followed], [soon.pk, later.pk])
+        followed = self.call('/api/my-events/', actor='other').json()['followed']
+        self.assertEqual([event['id'] for event in followed], [later.pk, soon.pk])
+
     def test_tiers_follow_thresholds_and_highest_comes_first(self):
         cards = [{'event_id': i, 'genre': 'Techno' if i < 5 else 'Ambient'} for i in range(8)]
         earned = collection.achievements(cards)

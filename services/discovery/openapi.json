@@ -1538,6 +1538,65 @@
         }
       }
     },
+    "/api/artists/credits/": {
+      "get": {
+        "operationId": "content__api_artists_credits_",
+        "description": "Artists credited on the curated listening examples, at most 24.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Search text. May repeat with spelling variants; the first five are used.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "credits"
+                  ],
+                  "properties": {
+                    "credits": {
+                      "type": "array",
+                      "maxItems": 24,
+                      "items": {
+                        "$ref": "#/components/schemas/Recording"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed"
+          },
+          "503": {
+            "description": "Own database unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/artists/{artist_id}/": {
       "get": {
         "operationId": "content__api_artists_artist_id_",
@@ -5002,7 +5061,8 @@
           "spotify_url",
           "apple_music_url",
           "soundcloud_url",
-          "can_moderate"
+          "can_moderate",
+          "date_joined"
         ],
         "properties": {
           "id": {
@@ -5036,6 +5096,11 @@
           "can_moderate": {
             "type": "boolean",
             "description": "Current account has venue or report review permission; server rechecks every review."
+          },
+          "date_joined": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the signed-in person registered."
           }
         },
         "additionalProperties": false
@@ -5563,7 +5628,9 @@
           "color",
           "venue",
           "timezone",
-          "starts_at"
+          "starts_at",
+          "has_poster",
+          "demo_poster"
         ],
         "properties": {
           "event_id": {
@@ -5589,6 +5656,12 @@
           "starts_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "has_poster": {
+            "type": "boolean"
+          },
+          "demo_poster": {
+            "type": "string"
           }
         },
         "additionalProperties": false

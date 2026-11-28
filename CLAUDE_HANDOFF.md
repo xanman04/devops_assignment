@@ -2,6 +2,12 @@
 
 ## November 28 state (supersedes the dated sections below)
 
+Milestone 21 restores Assignment 1's interface exactly (the owner's rule: any difference is a
+defect) and fixes the idle start (UI waits and retries reads, sends changes once; startup
+waits for the database). Remaining differences are listed in `ui/README.md`. Never add
+min replicas, keep-warm pings or health probes on a timer: they keep the free SQL databases
+awake and use up their monthly allowance.
+
 Milestone 20 adds the demo content operation (`RELEASE_VERIFICATION.md`, Demo content). The
 owner chose to include the Rick and Morty example. Run it after CD once `DEMO_ACCOUNT_PASSWORD`
 exists, then the owner walks through the site.

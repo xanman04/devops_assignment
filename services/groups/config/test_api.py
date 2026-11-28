@@ -110,6 +110,25 @@ class GroupsApiTests(TransactionTestCase):
         self.assertEqual(self.call('/api/groups/mine/', actor='owner', method='get').json()['requests'], [])
         self.assertEqual(self.call('/api/groups/mine/', actor='other', method='get').json()['requests'], [])
 
+    def test_public_names_reach_only_the_readers_assignment_1_showed_them_to(self):
+        group_id = self.group(mode='approval_required')
+        fields = {'id', 'event_id', 'event_title', 'event_starts_at', 'owner_id', 'owner_name', 'name',
+                  'description', 'capacity', 'joining_mode', 'member_count'}
+        public = [self.client.get(f'/api/groups/{group_id}/').json(),
+                  self.client.get('/api/events/10/groups/').json()['groups'][0],
+                  self.call('/api/groups/mine/', method='get').json()['groups'][0]]
+        for group in public:
+            self.assertEqual(set(group), fields)
+            self.assertEqual(group['owner_name'], 'Owner')
+        self.assertEqual(self.action(group_id, 'request').status_code, 200)
+        path = f'/api/groups/{group_id}/requests/'
+        record = self.call(path, method='get').json()['requests'][0]
+        self.assertEqual(set(record), {'id', 'applicant_id', 'applicant_name', 'status', 'requested_at'})
+        self.assertEqual(record['applicant_name'], 'Guest')
+        self.assertEqual(self.call(path, actor='guest', method='get').status_code, 403)
+        self.assertEqual(self.call(path, actor='other', method='get').status_code, 403)
+        self.assertEqual(self.call(path, actor=None, method='get').status_code, 401)
+
     def test_missing_key_invalid_fields_and_forged_identity(self):
         for payload in ({}, {'event_id': '10'}, {'event_id': True}, {'event_id': -1}):
             self.assertEqual(self.call('/api/groups/', payload, key='k').status_code, 400)

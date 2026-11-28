@@ -3,6 +3,8 @@
 Bassline helps people discover music events and find attendance groups. Assignment 2 separates the existing Python/Django application into two JSON services and a static HTML/CSS/JavaScript UI.
 
 Live application: **https://xcieu2023ui.z1.web.core.windows.net/**.
+Both services shut down when idle, so the first page after a quiet spell can take
+up to two minutes; the page says it is loading and fills in by itself.
 
 The events, accounts and groups on the live site are fictional demo content, loaded on request
 (see [release verification](RELEASE_VERIFICATION.md#demo-content)).

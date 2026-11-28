@@ -3259,6 +3259,11 @@
           "member_count": {
             "type": "integer",
             "minimum": 0
+          },
+          "owner_name": {
+            "type": "string",
+            "maxLength": 150,
+            "description": "Public name of the owner. Absent only when a creation is replayed from a receipt stored before this field existed."
           }
         },
         "additionalProperties": false
@@ -3465,6 +3470,7 @@
         "required": [
           "id",
           "applicant_id",
+          "applicant_name",
           "status",
           "requested_at"
         ],
@@ -3478,6 +3484,10 @@
             "type": "integer",
             "format": "int64",
             "minimum": 1
+          },
+          "applicant_name": {
+            "type": "string",
+            "maxLength": 150
           },
           "status": {
             "type": "string",

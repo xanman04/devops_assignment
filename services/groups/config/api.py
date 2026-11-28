@@ -6,6 +6,7 @@ from functools import wraps
 from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.db import DatabaseError, IntegrityError, transaction
+from django.db.models import F
 from django.http import FileResponse, JsonResponse
 from django.views.decorators.http import require_GET, require_http_methods
 
@@ -72,7 +73,8 @@ def group_json(group):
     return {"id": group.pk, "event_id": group.event_id, "event_title": group.event_title,
         "event_starts_at": group.event_starts_at.isoformat(), "owner_id": group.owner_id,
         "name": group.name, "description": group.description, "capacity": group.capacity,
-        "joining_mode": group.joining_mode, "member_count": group.memberships.count()}
+        "joining_mode": group.joining_mode, "member_count": group.memberships.count(),
+        "owner_name": group.owner.public_name}
 
 
 def group_input(data, *, creating=False):
@@ -127,7 +129,7 @@ def detail(request, group_id):
 @require_GET
 @endpoint()
 def mine(request):
-    groups = AttendanceGroup.objects.filter(memberships__user=request.actor).order_by("id")
+    groups = AttendanceGroup.objects.filter(memberships__user=request.actor).select_related("owner").order_by("id")
     return JsonResponse({"groups": [group_json(g) for g in groups],
         "requests": [{"id": r.pk, "group_id": r.group_id, "group_name": r.group.name,
                       "event_id": r.group.event_id, "status": r.status}
@@ -193,7 +195,8 @@ def group_action(request, group_id, action):
 def requests(request, group_id):
     group = AttendanceGroup.objects.get(pk=group_id)
     services._manager(request.actor, group)
-    return JsonResponse({"requests": list(group.join_requests.values("id", "applicant_id", "status", "requested_at"))})
+    return JsonResponse({"requests": list(group.join_requests.values(
+        "id", "applicant_id", "status", "requested_at", applicant_name=F("applicant__display_name")))})
 
 
 @require_GET

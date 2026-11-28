@@ -36,10 +36,11 @@ def achievements(cards):
 
 def _card(row):
     event = row.event
-    categories = sorted(event.categories.all(), key=lambda c: c.pk)
+    categories = list(event.categories.all())  # the model's display order decides the card's genre
     return {"event_id": event.pk, "title": event.title,
             "genre": categories[0].name if categories else "", "color": categories[0].color if categories else "#8d95a6",
-            "venue": event.venue.name, "timezone": event.venue.timezone, "starts_at": event.starts_at}
+            "venue": event.venue.name, "timezone": event.venue.timezone, "starts_at": event.starts_at,
+            "has_poster": bool(event.poster), "demo_poster": event.demo_poster}
 
 
 def collection_for(user):

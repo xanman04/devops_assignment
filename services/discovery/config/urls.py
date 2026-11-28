@@ -21,6 +21,7 @@ urlpatterns = [
     path("api/notifications/<int:notice_id>/read/", account_api.read_notice),
     path("api/browse/", content_api.browse),
     path("api/artists/", content_api.artists),
+    path("api/artists/credits/", content_api.artist_credits),
     path("api/artists/<int:artist_id>/", content_api.artist),
     path("api/genres/<int:genre_id>/", content_api.genre),
     path("api/genres/slug/<slug:genre_slug>/", content_api.genre_by_slug),

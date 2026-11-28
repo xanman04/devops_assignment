@@ -1,6 +1,6 @@
 """Account privacy, forged fields, real form validation and rate-limit boundaries."""
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.test import TestCase, RequestFactory, override_settings
@@ -48,6 +48,7 @@ class AccountTests(TestCase):
         self.owner.email = 'private@example.com'; self.owner.save()
         mine = self.call('/api/account/', method='get').json()
         theirs = self.call('/api/account/', actor='other', method='get').json()
+        self.assertEqual(datetime.fromisoformat(mine['date_joined']).date(), get_user_model().objects.get(pk=mine['id']).date_joined.date())
         self.assertEqual(mine['email'], 'private@example.com')
         self.assertEqual(theirs['email'], '')
         data = {key: mine[key] for key in ('display_name', 'bio', 'email', 'instagram_url', 'spotify_url', 'apple_music_url', 'soundcloud_url')}

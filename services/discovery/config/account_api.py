@@ -11,7 +11,7 @@ from discovery.models import Event
 from notifications import services as notices
 from .api import body, endpoint
 from .authentication import identity
-from .content_api import event_json
+from .content_api import asset_path, event_json
 from .throttle import limited
 
 PROFILE_FIELDS = {'display_name', 'bio', 'email', 'instagram_url', 'spotify_url', 'apple_music_url', 'soundcloud_url'}
@@ -25,7 +25,7 @@ def validated(form):
 
 
 def account_json(user):
-    return {'id': user.pk, 'username': user.username,
+    return {'id': user.pk, 'username': user.username, 'date_joined': user.date_joined,
         'can_moderate': user.has_perm('discovery.change_venue') or user.has_perm('discovery.change_eventreport'),
         **{field: getattr(user, field) for field in sorted(PROFILE_FIELDS)}}
 
@@ -70,7 +70,7 @@ def account(request):
 def my_events(request):
     user, _ = identity(request)
     owned = Event.objects.filter(creator=user).select_related('venue').order_by('-starts_at')[:200]
-    followed = services.public_events().filter(follows__user=user).select_related('venue').order_by('-starts_at')[:200]
+    followed = services.public_events().filter(follows__user=user).select_related('venue').order_by('-follows__created_at', '-follows__id')[:200]
     return JsonResponse({'owned': [event_json(e) for e in owned], 'followed': [event_json(e) for e in followed]})
 
 
@@ -191,7 +191,10 @@ def delete_event_reference(request, event_id, reference_id):
 @endpoint
 def my_collection(request):
     user, _ = identity(request)
-    return JsonResponse(collection.collection_for(user))
+    result = collection.collection_for(user)
+    for card in result['cards']:
+        card['demo_poster'] = asset_path(card['demo_poster'])
+    return JsonResponse(result)
 
 
 @require_http_methods(['POST'])
