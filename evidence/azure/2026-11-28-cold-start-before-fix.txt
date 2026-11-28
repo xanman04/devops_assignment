@@ -1,0 +1,17 @@
+Container Apps console log, selected outcome lines from the cold start of 2026-11-28 (UTC).
+Source: az containerapp logs show --type console, read at about 19:51 UTC.
+Health first returned 200 for Discovery at about 19:41:55 and for Groups at about 19:42:50,
+polled from outside every 15 to 25 seconds. The Groups start was triggered at 19:41:02.
+
+discovery 2026-11-28T19:40:09.678794+00:00  django.db.utils.OperationalError: ('HYT00', '[HYT00] [Microsoft][ODBC Driver 18 for SQL Server]Login timeout expired (0) (SQLDriverConnect)')
+discovery 2026-11-28T19:40:26.7107706+00:00  django.db.utils.OperationalError: ('HYT00', '[HYT00] [Microsoft][ODBC Driver 18 for SQL Server]Login timeout expired (0) (SQLDriverConnect)')
+discovery 2026-11-28T19:40:53.7219832+00:00  django.db.utils.OperationalError: ('HYT00', '[HYT00] [Microsoft][ODBC Driver 18 for SQL Server]Login timeout expired (0) (SQLDriverConnect)')
+discovery 2026-11-28T19:41:36.0974601+00:00  Operations to perform:
+discovery 2026-11-28T19:41:36.1096761+00:00  No migrations to apply.
+discovery 2026-11-28T19:41:37.3684701+00:00  Curated Discovery taxonomy is present; existing rows retained.
+discovery 2026-11-28T19:41:41.806319+00:00  Genre songs: 0 created, 0 extended to more genres, 0 genre/subgenre pairs skipped (not in the database).
+groups    2026-11-28T19:41:11.2572845+00:00  django.db.utils.OperationalError: ('HYT00', '[HYT00] [Microsoft][ODBC Driver 18 for SQL Server]Login timeout expired (0) (SQLDriverConnect)')
+groups    2026-11-28T19:41:28.2781281+00:00  django.db.utils.OperationalError: ('HYT00', '[HYT00] [Microsoft][ODBC Driver 18 for SQL Server]Login timeout expired (0) (SQLDriverConnect)')
+groups    2026-11-28T19:41:55.2372872+00:00  django.db.utils.OperationalError: ('HYT00', '[HYT00] [Microsoft][ODBC Driver 18 for SQL Server]Login timeout expired (0) (SQLDriverConnect)')
+groups    2026-11-28T19:42:37.5585185+00:00  Operations to perform:
+groups    2026-11-28T19:42:37.5613968+00:00  No migrations to apply.

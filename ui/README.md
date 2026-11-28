@@ -50,10 +50,21 @@ polling. Late responses from an old credential cannot clear a newer login. A
 new login is published only after identity validation. Private DOM is cleared
 on session changes. Nothing secret is stored in browser persistent storage.
 
+Both services scale to zero. On load the UI calls each `/health` to start them. A
+read to a service that has not answered for four minutes is repeated for up to
+three minutes while nothing readable comes back, and after three seconds the
+loading line says it can take up to two minutes. A change waits for the health check and is then sent once, never
+repeated. Readable errors, and failures of a service that has just answered, are
+shown immediately (`tools/browser/check_api.cjs`).
+
 ## Converted pages and limits
 
-The Near me map filters by genre, subgenre and a 7/30-day window, and lists the
-artists playing at the events shown. Event organisers (and authorised event
+The pages follow the final Assignment 1 design (markup, wording and spacing). Near
+me opens on "Next two weeks" and asks for the device location to centre the map, as
+Assignment 1 does; Discover shows the "Playing near me" row. The genre, subgenre and
+date filters use the Discovery map endpoint and the camera is kept in
+`sessionStorage` for the tab.
+Event organisers (and authorised event
 editors) manage the public listening links of an event from My events. The
 profile page shows the signed-in person's collection: event cards, the
 achievements those cards prove and the remaining locked slots. Attendance
@@ -62,8 +73,40 @@ sees an empty collection. The profile also shows the bio, music links and a genr
 chart drawn from the collected cards. Group owners manage bans on the group page, and
 moderators review venues and reports.
 
-Image upload and cropping are the deliberately deferred pages (ADR 10), so demo
-accounts and groups show no pictures.
+Image upload and cropping are the deliberately deferred pages (ADR 10). The demo accounts'
+avatars and the Smith Family group photo ship as small static files under `ui/assets/demo`
+and are shown where Assignment 1 showed them; the services only ever return those reserved
+names, never an uploaded or chosen path.
+
+## Differences from Assignment 1
+
+The interface is meant to match the final Assignment 1 design exactly (same markup, class
+names, wording and spacing, compared page by page on the same demo data). These differences
+remain, with the reason:
+
+- **Uploads (ADR 10):** no avatar, group photo or poster upload fields and no crop screen. Only
+  bundled demo pictures are shown; accounts and groups without one show a letter (this includes
+  one demo avatar and one demo group photo that were left out on purpose), and the Pickle Rick
+  poster is the bundled image. Avatars are shown to signed-in people only, as in Assignment 1.
+- **Account activity (no activity API):** the page and its links ("Account activity", "View all
+  activity and account history", "My requests and followed events") are absent; the APIs give no
+  dates for listings, follows or join requests.
+- **Notifications:** no "View group" or "View event" link per item (the API returns no ids).
+- **Followed events:** the "Hidden", "Location pending" and unavailable statuses are not shown.
+- **Groups:** tiles are listed newest first (Assignment 1: newest joined); no "You are banned"
+  note; chat is not paged; there is no "Delete group" button (Assignment 1 had none; the API
+  still allows it for moderators).
+- **Added for the Azure deployment:** the loading line that says a first load can take up to
+  two minutes, the map-failure message, a visually hidden Near me heading, a photo credit
+  without a source link shown as plain text (an empty link is not accessible), a moderator
+  button on the profile and a link to add listening references (they replace what
+  Assignment 1's Django admin gave staff), and an accessible name on the genre picker list.
+- **Demo data, not interface:** the demo accounts' join dates and the names of five unused demo
+  venues differ from Assignment 1's.
+- **Wording removed because a production site has no such page:** the event form no longer
+  says "Add a missing profile in admin first."
+- **Tap targets:** sizes are Assignment 1's, which are smaller than 44 px in places on phones.
+
 
 Azure publication and read-only desktop/mobile browser checks passed on
 November 20 (see [deployment evidence](../AZURE_DEPLOYMENT.md)). Authenticated

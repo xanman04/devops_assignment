@@ -1,6 +1,6 @@
 """Account privacy, forged fields, real form validation and rate-limit boundaries."""
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.test import TestCase, RequestFactory, override_settings
@@ -44,10 +44,33 @@ class AccountTests(TestCase):
         self.assertFalse(get_user_model().objects.get(username='newperson').is_staff)
         self.assertEqual(self.call('/api/auth/register/', data, actor=None).status_code, 400)
 
+    def test_only_bundled_avatars_are_exposed_to_signed_in_people(self):
+        path = lambda ids: f'/api/people/avatars/?ids={ids}'
+        ids = f'{self.owner.pk},{self.other.pk}'
+        self.assertEqual(self.call(path(ids), actor=None, method='get').status_code, 401)
+        users = get_user_model().objects
+        users.filter(pk=self.owner.pk).update(avatar='bundled/avatars/rick_sanchez.webp')
+        self.assertEqual(self.call(path(ids), method='get').json(), {'avatars': {str(self.owner.pk): 'demo/avatars/rick_sanchez.webp'}})
+        mine = self.call('/api/account/', method='get').json()
+        self.assertEqual(mine['avatar'], 'demo/avatars/rick_sanchez.webp')
+        self.assertEqual(self.call('/api/account/', actor='other', method='get').json()['avatar'], '')
+        # A profile update neither accepts nor clears the picture.
+        data = {key: mine[key] for key in ('display_name', 'bio', 'email', 'instagram_url', 'spotify_url', 'apple_music_url', 'soundcloud_url')}
+        self.assertEqual(self.call('/api/account/', {**data, 'avatar': 'bundled/avatars/x.webp'}, method='put').status_code, 400)
+        self.assertEqual(self.call('/api/account/', data, method='put').json()['avatar'], 'demo/avatars/rick_sanchez.webp')
+        for name in ('', 'avatars/0123abcd.jpg', 'bundled/avatars/../../secret.webp', 'bundled/avatars/a/b.webp', 'bundled/avatars/.webp',
+                     'bundled/avatars/a.svg', 'bundled/avatars/a.webp\n', 'x/bundled/avatars/a.webp', 'https://example.com/a.webp'):
+            users.filter(pk=self.owner.pk).update(avatar=name)
+            self.assertEqual(self.call(path(ids), method='get').json(), {'avatars': {}}, name)
+            self.assertEqual(self.call('/api/account/', method='get').json()['avatar'], '', name)
+        for bad in ('', 'x', '-1', '1,,2', '9' * 19, ','.join(['1'] * 51)):
+            self.assertEqual(self.call(path(bad), method='get').status_code, 400, bad)
+
     def test_profile_is_self_only_and_social_domains_checked(self):
         self.owner.email = 'private@example.com'; self.owner.save()
         mine = self.call('/api/account/', method='get').json()
         theirs = self.call('/api/account/', actor='other', method='get').json()
+        self.assertEqual(datetime.fromisoformat(mine['date_joined']).date(), get_user_model().objects.get(pk=mine['id']).date_joined.date())
         self.assertEqual(mine['email'], 'private@example.com')
         self.assertEqual(theirs['email'], '')
         data = {key: mine[key] for key in ('display_name', 'bio', 'email', 'instagram_url', 'spotify_url', 'apple_music_url', 'soundcloud_url')}

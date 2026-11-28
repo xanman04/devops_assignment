@@ -1,5 +1,6 @@
 """Static account and event forms reuse the existing validation/domain rules."""
 from zoneinfo import ZoneInfo
+from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError
 from django.http import JsonResponse, QueryDict
@@ -11,7 +12,7 @@ from discovery.models import Event
 from notifications import services as notices
 from .api import body, endpoint
 from .authentication import identity
-from .content_api import event_json
+from .content_api import asset_path, event_json
 from .throttle import limited
 
 PROFILE_FIELDS = {'display_name', 'bio', 'email', 'instagram_url', 'spotify_url', 'apple_music_url', 'soundcloud_url'}
@@ -25,7 +26,7 @@ def validated(form):
 
 
 def account_json(user):
-    return {'id': user.pk, 'username': user.username,
+    return {'id': user.pk, 'username': user.username, 'date_joined': user.date_joined, 'avatar': user.bundled_avatar,
         'can_moderate': user.has_perm('discovery.change_venue') or user.has_perm('discovery.change_eventreport'),
         **{field: getattr(user, field) for field in sorted(PROFILE_FIELDS)}}
 
@@ -67,10 +68,22 @@ def account(request):
 
 @require_GET
 @endpoint
+def avatars(request):
+    """Bundled pictures of up to 50 people, for signed-in visitors as in Assignment 1. Nothing else is revealed."""
+    identity(request)
+    ids = request.GET.get('ids', '').split(',')
+    if len(ids) > 50 or any(not (i.isascii() and i.isdigit() and len(i) <= 18) for i in ids):
+        raise ValueError()
+    people = get_user_model().objects.filter(pk__in=ids, is_active=True, avatar__startswith='bundled/avatars/')
+    return JsonResponse({'avatars': {str(p.pk): p.bundled_avatar for p in people if p.bundled_avatar}})
+
+
+@require_GET
+@endpoint
 def my_events(request):
     user, _ = identity(request)
     owned = Event.objects.filter(creator=user).select_related('venue').order_by('-starts_at')[:200]
-    followed = services.public_events().filter(follows__user=user).select_related('venue').order_by('-starts_at')[:200]
+    followed = services.public_events().filter(follows__user=user).select_related('venue').order_by('-follows__created_at', '-follows__id')[:200]
     return JsonResponse({'owned': [event_json(e) for e in owned], 'followed': [event_json(e) for e in followed]})
 
 
@@ -191,7 +204,10 @@ def delete_event_reference(request, event_id, reference_id):
 @endpoint
 def my_collection(request):
     user, _ = identity(request)
-    return JsonResponse(collection.collection_for(user))
+    result = collection.collection_for(user)
+    for card in result['cards']:
+        card['demo_poster'] = asset_path(card['demo_poster'])
+    return JsonResponse(result)
 
 
 @require_http_methods(['POST'])

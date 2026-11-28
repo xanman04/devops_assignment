@@ -1,3 +1,10 @@
+## November 28 Assignment 1 interface and idle start
+
+Milestone 21: the pages are rebuilt on Assignment 1's markup and classes so the interface
+matches the final Assignment 1 design, and the first load after an idle spell no longer fails:
+the page starts both services, waits and retries reads, sends changes once, and startup waits
+for the paused database. Small additive API fields support the restored pages.
+
 ## November 28 demo content
 
 Milestone 20: the Assignment 1 demo accounts, venues, events, follows, event cards and both groups

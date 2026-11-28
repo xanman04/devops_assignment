@@ -6,6 +6,7 @@
   "joining_mode": "public",
   "event": "Blue Hour Circuit",
   "owner": "demo_sam",
+  "photo": "",
   "members": [
    "demo_alex",
    "rick_sanchez",
@@ -42,6 +43,7 @@
   "joining_mode": "approval_required",
   "event": "Pickle Rick's Portal Rave",
   "owner": "rick_sanchez",
+  "photo": "demo/groups/smith-family.webp",
   "members": [
    "space_beth",
    "beth_smith",

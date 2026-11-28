@@ -18,6 +18,8 @@ OWNER_USERNAME = "a2-release-owner"
 GUEST_USERNAME = "a2-release-guest"
 VENUE_NAME = "Bassline release verification venue"
 EVENT_TITLE = "Bassline release verification event"
+# Set by retire_live_check with no reviewer, which tells its own rejection from a moderator's.
+RETIRED_NOTE = "Out of public view between release checks."
 
 
 def _fixture_user(username, password):
@@ -56,8 +58,12 @@ class Command(BaseCommand):
             if len(venues) != 1 or venues[0].submitted_by_id != owner.pk:
                 raise CommandError("Refusing the reserved venue name because another account owns it.")
             venue = venues[0]
-            if venue.review_status != Venue.ReviewStatus.APPROVED:
-                raise CommandError("The reserved fixture venue exists but is not approved.")
+            if (venue.review_status == Venue.ReviewStatus.REJECTED and venue.review_note == RETIRED_NOTE
+                    and venue.reviewed_by_id is None):
+                venue.review_status, venue.review_note = Venue.ReviewStatus.APPROVED, ""
+                venue.save(update_fields=["review_status", "review_note", "updated_at"])
+            elif venue.review_status != Venue.ReviewStatus.APPROVED:
+                raise CommandError("The reserved fixture venue exists but someone else has changed its review.")
         else:
             venue = Venue(submitted_by=owner, review_status=Venue.ReviewStatus.APPROVED,
                 name=VENUE_NAME, address="", latitude="40.416775",
@@ -86,6 +92,10 @@ class Command(BaseCommand):
                   "description": "Controlled production verification fixture.",
                   "starts_at": starts_at, "ends_at": starts_at + timedelta(hours=4),
                   "ticket_url": ""}, category_ids=[category.pk], tag_ids=[])
+        # Groups accepts only public events, so the fixture is public while the check runs; retire_live_check hides it.
+        if event.moderation_hidden:
+            event.moderation_hidden = False
+            event.save(update_fields=["moderation_hidden", "updated_at"])
 
         migration_names = {
             "0014_genrecategory_slug",

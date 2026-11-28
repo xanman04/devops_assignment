@@ -1,5 +1,6 @@
 # Copyright © 2026 Xander Chen. All rights reserved.
 from pathlib import Path
+import re
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -16,6 +17,10 @@ class AuthWindow(models.Model):
     key = models.CharField(primary_key=True, max_length=64)
     minute = models.PositiveBigIntegerField(db_index=True)
     attempts = models.PositiveIntegerField(default=0)
+
+
+# Demo pictures ship with the static UI. Uploads are named "avatars/<hex>", so they can never match this.
+BUNDLED_AVATAR = re.compile(r"bundled/avatars/([a-z0-9_]{1,60}\.webp)")
 
 
 def avatar_path(instance, filename):
@@ -53,6 +58,12 @@ class User(AbstractUser):
     @property
     def public_name(self):
         return self.display_name or self.username
+
+    @property
+    def bundled_avatar(self):
+        """The picture's path under the UI's assets, or nothing for any name outside the reserved prefix."""
+        match = BUNDLED_AVATAR.fullmatch(self.avatar.name or "")
+        return f"demo/avatars/{match[1]}" if match else ""
 
     @property
     def social_links(self):

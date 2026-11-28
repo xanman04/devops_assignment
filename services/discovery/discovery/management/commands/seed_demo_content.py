@@ -1,7 +1,8 @@
 # Copyright © 2026 Xander Chen. All rights reserved.
 """Load the Assignment 1 demo accounts, venues, events, follows and event cards with upcoming dates.
 
-An explicit operator command, never run at startup. It adds what is missing and leaves existing rows alone;
+An explicit operator command, never run at startup. It adds what is missing and leaves existing rows alone,
+except that demo wording stored by earlier runs is taken off demo events and venues;
 --refresh-dates also moves existing demo events forward again (followers get the normal change notice). All listings
 are fictional. The accounts share the password in DEMO_ACCOUNT_PASSWORD, which is never printed or stored here.
 """
@@ -22,7 +23,9 @@ from discovery import services
 from discovery.models import DJProfile, Event, EventCard, GenreCategory, GenreTag, Venue
 
 FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "demo_content.json"
-NOTE = "Fictional demo listing."
+# Wording earlier runs stored, matched exactly so that this command can take it off existing rows.
+OLD_NOTE = "Fictional demo listing."
+OLD_VENUE_PREFIX, OLD_VENUE_ADDRESS = "Demo: ", "Fictional demo venue — not a real address or destination."
 VENUE_NOTE = "Demo fixture: no organizer affiliation or safety verification is implied."
 MARKER_DOMAIN = "@example.invalid"
 # Days ahead for the events, in fixture order. Events with demo groups sit further out so the groups stay open.
@@ -86,12 +89,16 @@ class Command(BaseCommand):
                 raise CommandError(f"Refusing to adopt the existing account {username}.")
             elif not user.check_password(password):
                 raise CommandError(f"DEMO_ACCOUNT_PASSWORD does not match the existing account {username}; it was not reset.")
+            elif record.get("avatar") and not user.avatar:
+                user.avatar = record["avatar"]
+                user.save(update_fields=["avatar"])
             users[username] = user
         return users
 
     def _venues(self, records, organizer):
         venues = {}
         for record in records:
+            self._plain_venue(record, organizer)
             venue = Venue.objects.filter(name=record["name"], address=record["address"]).first()
             if venue is None:
                 venue = Venue(submitted_by=organizer, review_note=VENUE_NOTE, **record)
@@ -99,6 +106,14 @@ class Command(BaseCommand):
                 venue.save()
             venues[record["name"]] = venue
         return venues
+
+    def _plain_venue(self, record, organizer):
+        """Only the organizer's own placeholder, still exactly as an earlier run stored it."""
+        old_name = OLD_VENUE_PREFIX + record["name"]
+        for venue in Venue.objects.filter(submitted_by=organizer, name=old_name):
+            if (venue.name, venue.address) == (old_name, OLD_VENUE_ADDRESS):
+                venue.name, venue.address = record["name"], record["address"]
+                venue.save(update_fields=["name", "address"])
 
     def _artists(self, records, categories):
         for record in records:
@@ -124,7 +139,7 @@ class Command(BaseCommand):
                 event = services.save_event(actor=creator, category_ids=category_ids, tag_ids=tag_ids,
                     performer_ids=[artists[name].pk for name in record["performers"]],
                     data={"venue": venue, "title": record["title"], "ticket_url": record["ticket_url"],
-                          "description": f"{record['description']}\n\n{NOTE}", "starts_at": starts, "ends_at": ends})
+                          "description": record["description"], "starts_at": starts, "ends_at": ends})
                 event.demo_poster = record["poster"]
                 event.save(update_fields=["demo_poster"])
                 created += 1
@@ -133,5 +148,9 @@ class Command(BaseCommand):
                     category_ids=list(event.categories.values_list("pk", flat=True)),
                     tag_ids=list(event.tags.values_list("pk", flat=True)))
                 moved += 1
+            # Compared here rather than in the query: SQL Server ignores letter case. No change notice is sent.
+            if event.description == f"{record['description']}\n\n{OLD_NOTE}":
+                event.description = record["description"]
+                event.save(update_fields=["description"])
             events[record["title"]] = event
         return events, created, moved

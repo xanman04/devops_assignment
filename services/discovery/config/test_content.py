@@ -105,6 +105,22 @@ class ContentTests(TestCase):
         self.assertEqual(self.client.get('/api/artists/999999/').status_code, 404)
         self.assertEqual(self.client.post('/api/browse/').status_code, 405)
 
+    def test_artist_credits_are_unique_ordered_and_searchable(self):
+        def add(title, credit, order):
+            return GenreListeningReference.objects.create(title=title, artist_credit=credit, kind='track',
+                url='https://soundcloud.com/example/' + title.lower(), display_order=order)
+        add('Later', ' Second Name ', 2)
+        add('Again', 'second name', 3)
+        add('First', 'First Name', 1)
+        credits = lambda **query: [(c['artist_credit'], c['title']) for c in self.client.get('/api/artists/credits/', query).json()['credits']]
+        self.assertEqual(credits(), [('Artist', 'Sample'), ('First Name', 'First'), (' Second Name ', 'Later')])
+        self.assertEqual(credits(q=['absent', 'FIRST']), [('First Name', 'First')])
+        self.assertEqual(credits(q='absent'), [])
+        for number in range(30):
+            add(f'Extra{number}', f'Extra {number}', 9)
+        self.assertEqual(len(credits()), 24)
+        self.assertEqual(self.client.post('/api/artists/credits/').status_code, 405)
+
     def test_curated_content_seed_is_repeatable(self):
         call_command('seed_discovery', stdout=StringIO())
         counts = (DJProfile.objects.count(), GenreListeningReference.objects.count())

@@ -110,6 +110,62 @@ class GroupsApiTests(TransactionTestCase):
         self.assertEqual(self.call('/api/groups/mine/', actor='owner', method='get').json()['requests'], [])
         self.assertEqual(self.call('/api/groups/mine/', actor='other', method='get').json()['requests'], [])
 
+    def test_public_names_reach_only_the_readers_assignment_1_showed_them_to(self):
+        group_id = self.group(mode='approval_required')
+        fields = {'id', 'event_id', 'event_title', 'event_starts_at', 'owner_id', 'owner_name', 'name',
+                  'description', 'capacity', 'joining_mode', 'member_count', 'bundled_photo'}
+        public = [self.client.get(f'/api/groups/{group_id}/').json(),
+                  self.client.get('/api/events/10/groups/').json()['groups'][0],
+                  self.call('/api/groups/mine/', method='get').json()['groups'][0]]
+        for group in public:
+            self.assertEqual(set(group), fields)
+            self.assertEqual(group['owner_name'], 'Owner')
+        self.assertEqual(self.action(group_id, 'request').status_code, 200)
+        path = f'/api/groups/{group_id}/requests/'
+        record = self.call(path, method='get').json()['requests'][0]
+        self.assertEqual(set(record), {'id', 'applicant_id', 'applicant_name', 'status', 'requested_at'})
+        self.assertEqual(record['applicant_name'], 'Guest')
+        self.assertEqual(self.call(path, actor='guest', method='get').status_code, 403)
+        self.assertEqual(self.call(path, actor='other', method='get').status_code, 403)
+        self.assertEqual(self.call(path, actor=None, method='get').status_code, 401)
+
+    def test_bundled_photo_is_allowlisted_and_never_exposes_or_touches_stored_files(self):
+        group_id = self.group()
+        path, name = f'/api/groups/{group_id}/', 'demo/groups/smith-family.webp'
+
+        def edit(value, actor='owner'):
+            return self.call(path+'edit/', {'bundled_photo': value}, actor, method='put')
+
+        self.assertEqual(self.client.get(path).json()['bundled_photo'], '')
+        for bad in ('groups/upload.webp', 'demo/groups/../x.webp', 'https://example.com/x.webp', '/etc/passwd', 'demo/groups/other.webp', ' demo/groups/smith-family.webp'):
+            self.assertEqual(edit(bad).status_code, 400, bad)
+        for bad in (None, 1, ['demo/groups/smith-family.webp']):
+            self.assertEqual(edit(bad).status_code, 400)
+        self.assertEqual(edit(name, actor='guest').status_code, 403)
+        self.assertEqual(self.call('/api/groups/', {'event_id': 10, 'name': 'x', 'description': 'x', 'capacity': 2,
+            'joining_mode': 'public', 'bundled_photo': name}, 'guest', key='photo').status_code, 400)
+        response = edit(name)
+        self.assertEqual((response.status_code, response.json()['bundled_photo']), (200, name))
+        # A bundled group has no file here, and ordinary edits must keep working and keep the picture.
+        self.assertEqual(self.call(path+'edit/', {'name': 'Renamed'}, method='put').json()['bundled_photo'], name)
+        self.assertEqual(self.client.get(path+'photo/').status_code, 404)
+        storage = AttendanceGroup._meta.get_field('photo').storage
+        with patch.object(storage, 'delete') as delete:
+            self.assertEqual(edit('').json()['bundled_photo'], '')
+            edit(name)
+            self.assertEqual(self.call(path+'delete/', actor='admin', method='delete').status_code, 200)
+        delete.assert_not_called()
+
+    def test_uploaded_photo_path_is_not_exposed_and_is_removed_when_replaced(self):
+        group_id = self.group()
+        AttendanceGroup.objects.filter(pk=group_id).update(photo='groups/private.webp')
+        self.assertEqual(self.client.get(f'/api/groups/{group_id}/').json()['bundled_photo'], '')
+        storage = AttendanceGroup._meta.get_field('photo').storage
+        with patch.object(storage, 'delete') as delete:
+            response = self.call(f'/api/groups/{group_id}/edit/', {'bundled_photo': 'demo/groups/smith-family.webp'}, method='put')
+        self.assertEqual(response.status_code, 200)
+        delete.assert_called_once_with('groups/private.webp')
+
     def test_missing_key_invalid_fields_and_forged_identity(self):
         for payload in ({}, {'event_id': '10'}, {'event_id': True}, {'event_id': -1}):
             self.assertEqual(self.call('/api/groups/', payload, key='k').status_code, 400)

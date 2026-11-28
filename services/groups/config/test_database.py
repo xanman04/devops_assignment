@@ -2,12 +2,15 @@
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from django.conf import settings
 from django.core.management import call_command, CommandError
+from django.db import OperationalError
 from django.test import SimpleTestCase, TransactionTestCase
 
 from config.database import database_config
+from config.startup import wait_for_database
 from notifications.models import DataImport
 
 
@@ -72,3 +75,16 @@ class OwnedImportTests(TransactionTestCase):
                 {"model": "sessions.session", "pk": 1, "fields": {}}]}))
             with self.assertRaises(CommandError):
                 call_command("import_split_data", str(path))
+
+
+class StartupWaitTests(SimpleTestCase):
+    def test_waits_for_a_resuming_database_and_stops_at_the_limit(self):
+        timeout = OperationalError("HYT00", "Login timeout expired")
+        with patch("config.startup.connection") as database, patch("config.startup.sleep") as sleep, \
+                patch("builtins.print"):
+            database.ensure_connection.side_effect = [timeout, timeout, None]
+            wait_for_database()
+            self.assertEqual((database.ensure_connection.call_count, sleep.call_count), (3, 2))
+            database.ensure_connection.side_effect = timeout
+            with self.assertRaises(OperationalError):
+                wait_for_database(seconds=0)

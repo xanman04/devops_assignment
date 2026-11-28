@@ -27,7 +27,7 @@ fixture accounts and one clearly named approved verification venue/event through
 the Discovery image. Existing unrelated names, privileged accounts or password
 mismatches cause a refusal. Preparation is atomic, limited to these records and
 uses the restricted Discovery database identity. It never resets/drop databases
-or changes ordinary accounts. The controlled future event remains for reuse;
+or changes ordinary accounts. The controlled event and venue remain for reuse but are public only while a check runs (see below);
 the fixture members leave through the ordinary Groups API, which deletes the final empty group. The check also removes stale groups matching only the reserved fixture event, fixture owners and run-name pattern; it never grants group-moderator permissions.
 
 The runner needs temporary SQL connectivity while preparing the fixture; its
@@ -35,6 +35,24 @@ own-IP rule is named `<prefix>-verify-<run-id>` and removed afterward. Passwords
 travel as environment values passed by name to Docker, never command arguments,
 repository files or evidence artifacts. No additional Azure compute or database
 is provisioned.
+
+### Fixture visibility
+
+Groups accepts only public events, so `prepare` makes the fixture event and venue public and
+the workflow's last `always()` step takes both out again (`retire_live_check`: the moderation flag
+that hides reported events, and a rejected venue, which unlike a pending one does not enter the
+moderators' queue). It runs after the apps are restored, also after a failed check, and fails
+visibly if Discovery still lists either. `prepare` approves the venue again only if this command
+rejected it; a venue reviewed by someone else is refused. While a check runs, the event, venue and
+group ("Release verification <run id>": name, description and member count, never messages) can be
+seen by anyone. If a killed runner left them public, hide them with:
+
+```powershell
+gh workflow run verify-live.yml --repo xanman04/devops_assignment --ref main -f operation=retire
+```
+
+This touches only the fixture account's own event and venue with the reserved names. Records of
+other accounts with the same names are left alone.
 
 ## What it checks
 
@@ -79,7 +97,7 @@ startup console logs**. Preserve this distinction in the report. New evidence
 does not erase the genuine failed/fixed SQL Server CI runs from November 23.
 
 Tools/tests: `tools/live_release.py`, `tools/browser/check_participation_live.cjs`,
-`prepare_live_check` in Discovery, fixture tests and `tools/test_live_release.py`.
+`prepare_live_check` and `retire_live_check` in Discovery, fixture tests and `tools/test_live_release.py`.
 CI runs only the local/fake recovery tests; no Azure credentials enter those jobs.
 
 ## Demo content
@@ -87,7 +105,10 @@ CI runs only the local/fake recovery tests; no Azure credentials enter those job
 The live databases start with curated genres and artists only. This operation adds the
 Assignment 1 demo set: 12 fictional accounts, 19 venues (including one pending and one rejected
 for moderation), 25 upcoming events with lineups, follows, event cards for the profile collection,
-and the "Solo Attenders" and "Smith Family" groups with their members, messages and ban.
+and the "Solo Attenders" and "Smith Family" groups with their members, messages and ban. Listings
+carry no demo wording: running it again also takes the earlier "Fictional demo listing." line off
+demo events, and the "Demo: " prefix and placeholder address off the five unused demo venues,
+where the stored text is still exactly as first loaded.
 
 1. The owner adds the repository secret `DEMO_ACCOUNT_PASSWORD` (at least 12 characters, new,
    not the password that appears in Assignment 1 history). All demo accounts share it. It is never

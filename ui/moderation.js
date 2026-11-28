@@ -1,5 +1,5 @@
 import {api} from './api.js';
-import {el, link, heading, message, button, formAction} from './dom.js';
+import {el, link, heading, message, button, formAction, page, emptyPanel} from './dom.js';
 import {requireAccount} from './accounts.js';
 
 const note = (label, name) => el('label', {}, label, el('textarea', {name, rows: 3, maxlength: 2000}));
@@ -13,15 +13,17 @@ export async function moderation(root, signal) {
   if (!requireAccount(root)) return;
   const data = await api('discovery', '/api/moderation/', {signal});
   if (signal.aborted) return;
-  root.append(heading('Moderation', 'Review venue proposals and reported events. Each action is checked against your current permissions.'),
-    el('div', {class: 'ui-review-actions'}, link('← Profile', '#profile'),
-      button('Refresh queues', () => window.dispatchEvent(new HashChangeEvent('hashchange')))));
+  const layout = page(heading('Moderation', 'Review venue proposals and reported events. Each action is checked against your current permissions.'),
+    el('div', {class: 'ui-buttons'}, link('Back to profile', '#profile', {class: 'btn btn-ghost btn-sm'}),
+      button('Refresh queues', () => window.dispatchEvent(new HashChangeEvent('hashchange')), {class: 'btn btn-ghost btn-sm'})));
+  layout.classList.add('grp-mine');
+  root.append(layout);
   if (data.capabilities.venues) {
-    const section = el('section', {'aria-label': 'Venue review queue'}, el('h2', {}, 'Pending venues'));
-    root.append(section);
-    if (!data.pending_venues.length) section.append(message('No venues awaiting review.'));
+    const section = el('section', {'aria-label': 'Venue review queue', class: 'grp-section'}, el('div', {class: 'grp-section-head'}, el('h2', {}, 'Pending venues')));
+    layout.append(section);
+    if (!data.pending_venues.length) section.append(emptyPanel('No venues awaiting review.', '', null, true));
     for (const venue of data.pending_venues) {
-      const row = el('article', {class: 'ui-row'}, el('div', {}, el('h3', {}, venue.name),
+      const row = el('article', {class: 'ui-row ui-review'}, el('div', {}, el('h3', {}, venue.name),
         el('p', {}, venue.address || 'No address supplied'), el('p', {}, venue.timezone),
         el('p', {}, `Coordinates: ${venue.latitude}, ${venue.longitude}`)));
       const form = el('form', {class: 'ui-form'}, decision('Venue decision', [['approved', 'Approve'], ['rejected', 'Reject']]),
@@ -37,12 +39,12 @@ export async function moderation(root, signal) {
     if (data.pending_venues.length === 200) section.append(message('Showing the oldest 200 venues. Review these and refresh for the next batch.'));
   }
   if (data.capabilities.reports) {
-    const section = el('section', {'aria-label': 'Event report queue'}, el('h2', {}, 'Pending event reports'));
-    root.append(section);
-    if (!data.pending_reports.length) section.append(message('No event reports awaiting review.'));
+    const section = el('section', {'aria-label': 'Event report queue', class: 'grp-section'}, el('div', {class: 'grp-section-head'}, el('h2', {}, 'Pending event reports')));
+    layout.append(section);
+    if (!data.pending_reports.length) section.append(emptyPanel('No event reports awaiting review.', '', null, true));
     for (const report of data.pending_reports) {
-      const row = el('article', {class: 'ui-row'}, el('div', {}, el('h3', {}, report.event_title),
-        link('View event', `#event/${report.event_id}`), el('p', {}, report.reason.replaceAll('_', ' ')),
+      const row = el('article', {class: 'ui-row ui-review'}, el('div', {}, el('h3', {}, report.event_title),
+        el('p', {class: 'ui-buttons'}, link('View event', `#event/${report.event_id}`, {class: 'btn btn-ghost btn-sm'})), el('p', {}, report.reason.replaceAll('_', ' ')),
         el('p', {class: 'ui-prose'}, report.explanation || 'No explanation supplied')));
       const form = el('form', {class: 'ui-form'}, decision('Report decision', [['dismissed', 'Dismiss'], ['actioned', 'Action taken']]),
         note('Resolution note', 'resolution_note'),

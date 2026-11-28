@@ -125,7 +125,7 @@ def inspect_release():
 
 
 def discovery_command(command_name, additional_environment, arguments=()):
-    if command_name not in {'prepare_live_check', 'grant_moderator', 'seed_demo_content'}:
+    if command_name not in {'prepare_live_check', 'retire_live_check', 'grant_moderator', 'seed_demo_content'}:
         raise ValueError('Unknown operator command.')
     prefix, group = context()
     head = read('configuration.json')['sha']
@@ -163,6 +163,31 @@ def prepare():
     inspect_release()
     write('fixture.json', discovery_command('prepare_live_check', ('LIVE_CHECK_PASSWORD',)))
     audit_migration()
+
+
+def hide_fixture():
+    result = discovery_command('retire_live_check', ())
+    write('fixture-retired.json', result)
+    # Discovery's public answer is the evidence; the command's own output is not.
+    for ids, path, key in ((result['hidden_event_ids'], '/api/browse/', 'events'),
+                           (result['retired_venue_ids'], '/api/venues/', 'venues')):
+        with urlopen(read('configuration.json')['urls']['discovery']+path, timeout=60) as response:
+            if any(record['id'] in ids for record in json.load(response)[key]):
+                raise RuntimeError('The verification '+key+' are still publicly listed.')
+
+
+def retire():
+    """Operator dispatch: hide the fixture event and venue left public by an earlier check."""
+    inspect_release()
+    hide_fixture()
+
+
+def retire_after_run():
+    """End of every check, failed ones included. Uses the release this run inspected, even if main has advanced."""
+    if not (directory()/'configuration.json').exists():
+        print('No release was inspected, so no fixture was prepared.')
+        return
+    hide_fixture()
 
 
 def grant_moderator():
@@ -288,13 +313,15 @@ def recover_all():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['prepare', 'stop', 'restore', 'recover', 'moderator', 'demo'])
+    parser.add_argument('action', choices=['prepare', 'stop', 'restore', 'recover', 'moderator', 'demo', 'retire', 'retire-after-run'])
     parser.add_argument('service', nargs='?', choices=['discovery', 'groups'])
     args = parser.parse_args()
     if args.action == 'prepare': prepare()
     elif args.action == 'restore': restore()
     elif args.action == 'recover': recover_all()
     elif args.action == 'moderator': grant_moderator()
+    elif args.action == 'retire': retire()
+    elif args.action == 'retire-after-run': retire_after_run()
     elif args.action == 'demo': load_demo(os.environ.get('DEMO_REFRESH_DATES') == 'true')
     elif args.service: stop(args.service)
     else: parser.error('stop requires a service')

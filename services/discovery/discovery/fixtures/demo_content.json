@@ -47,6 +47,7 @@
   },
   {
    "username": "rick_sanchez",
+   "avatar": "bundled/avatars/rick_sanchez.webp",
    "display_name": "Rick Sanchez",
    "bio": "Wubba Lubba Dub Dub!",
    "instagram_url": "https://www.instagram.com/rickandmorty/",
@@ -65,6 +66,7 @@
   },
   {
    "username": "summer_smith",
+   "avatar": "bundled/avatars/summer_smith.webp",
    "display_name": "Summer Smith",
    "bio": "",
    "instagram_url": "https://www.instagram.com/rickandmorty/",
@@ -74,6 +76,7 @@
   },
   {
    "username": "jerry_smith",
+   "avatar": "bundled/avatars/jerry_smith.webp",
    "display_name": "Jerry Smith",
    "bio": "",
    "instagram_url": "https://www.instagram.com/rickandmorty/",
@@ -83,6 +86,7 @@
   },
   {
    "username": "beth_smith",
+   "avatar": "bundled/avatars/beth_smith.webp",
    "display_name": "Beth Smith",
    "bio": "",
    "instagram_url": "https://www.instagram.com/rickandmorty/",
@@ -92,6 +96,7 @@
   },
   {
    "username": "space_beth",
+   "avatar": "bundled/avatars/space_beth.webp",
    "display_name": "Space Beth",
    "bio": "Beth, but space.",
    "instagram_url": "https://www.instagram.com/rickandmorty/",
@@ -101,6 +106,7 @@
   },
   {
    "username": "gene_gilligan",
+   "avatar": "bundled/avatars/gene_gilligan.webp",
    "display_name": "Neighbor Gene",
    "bio": "fishing enthusiast",
    "instagram_url": "https://www.instagram.com/rickandmorty/",
@@ -111,40 +117,40 @@
  ],
  "venues": [
   {
-   "name": "Demo: Canal Room",
-   "address": "Fictional demo venue — not a real address or destination.",
+   "name": "Canal Room",
+   "address": "",
    "latitude": "48.871000",
    "longitude": "2.363000",
    "timezone": "Europe/Paris",
    "review_status": "approved"
   },
   {
-   "name": "Demo: Left Bank Studio",
-   "address": "Fictional demo venue — not a real address or destination.",
+   "name": "Left Bank Studio",
+   "address": "",
    "latitude": "48.849000",
    "longitude": "2.343000",
    "timezone": "Europe/Paris",
    "review_status": "approved"
   },
   {
-   "name": "Demo: Northside Hall",
-   "address": "Fictional demo venue — not a real address or destination.",
+   "name": "Northside Hall",
+   "address": "",
    "latitude": "48.889000",
    "longitude": "2.351000",
    "timezone": "Europe/Paris",
    "review_status": "approved"
   },
   {
-   "name": "Demo: Proposed Space",
-   "address": "Fictional demo venue — not a real address or destination.",
+   "name": "Proposed Space",
+   "address": "",
    "latitude": "48.862000",
    "longitude": "2.379000",
    "timezone": "Europe/Paris",
    "review_status": "pending"
   },
   {
-   "name": "Demo: Rejected Proposal",
-   "address": "Fictional demo venue — not a real address or destination.",
+   "name": "Rejected Proposal",
+   "address": "",
    "latitude": "48.858000",
    "longitude": "2.324000",
    "timezone": "Europe/Paris",
