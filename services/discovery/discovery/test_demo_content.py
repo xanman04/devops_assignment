@@ -89,9 +89,11 @@ class DemoContentTests(TestCase):
         pictures = {u.username: u.bundled_avatar for u in users.exclude(avatar='')}
         self.assertEqual(pictures['rick_sanchez'], 'demo/avatars/rick_sanchez.webp')
         self.assertNotIn('demo_sam', pictures)
-        assets = Path(__file__).resolve().parents[3] / 'ui' / 'assets'
+        # The service image does not carry the UI, so this part runs where the repository is checked out (CI's service job).
+        assets = next((p / 'ui' / 'assets' for p in Path(__file__).resolve().parents if (p / 'ui' / 'assets').is_dir()), None)
         for path in pictures.values():
-            self.assertTrue((assets / path).is_file(), path)
+            if assets is not None:
+                self.assertTrue((assets / path).is_file(), path)
         # Accounts loaded before pictures existed get theirs; a different one is left alone.
         users.filter(username='rick_sanchez').update(avatar='')
         users.filter(username='jerry_smith').update(avatar='avatars/own.jpg')
