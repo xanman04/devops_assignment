@@ -26,7 +26,7 @@ export async function route() {
   // As in Assignment 1, event, group and form pages highlight no menu entry.
   // Signed out, pages that need an account show the login form, which belongs to Profile.
   const section = ['genre', 'artist'].includes(name) ? 'discover'
-    : name === 'login' || (!currentUser() && accountPages.includes(name)) ? 'profile' : name;
+    : name === 'login' || (!currentUser() && (accountPages.includes(name) || (name === 'group' && ['requests', 'message'].includes(part)))) ? 'profile' : name;
   document.querySelectorAll('.live-nav a').forEach(a => a.hash === `#${section}` ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.title = 'Bassline';
   document.querySelector('#site-search').value = name === 'discover' ? new URLSearchParams(query).get('q') || '' : '';

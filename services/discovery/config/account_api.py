@@ -1,5 +1,6 @@
 """Static account and event forms reuse the existing validation/domain rules."""
 from zoneinfo import ZoneInfo
+from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError
 from django.http import JsonResponse, QueryDict
@@ -25,7 +26,7 @@ def validated(form):
 
 
 def account_json(user):
-    return {'id': user.pk, 'username': user.username, 'date_joined': user.date_joined,
+    return {'id': user.pk, 'username': user.username, 'date_joined': user.date_joined, 'avatar': user.bundled_avatar,
         'can_moderate': user.has_perm('discovery.change_venue') or user.has_perm('discovery.change_eventreport'),
         **{field: getattr(user, field) for field in sorted(PROFILE_FIELDS)}}
 
@@ -63,6 +64,18 @@ def account(request):
         validated(form)
         user = form.save()
     return JsonResponse(account_json(user))
+
+
+@require_GET
+@endpoint
+def avatars(request):
+    """Bundled pictures of up to 50 people, for signed-in visitors as in Assignment 1. Nothing else is revealed."""
+    identity(request)
+    ids = request.GET.get('ids', '').split(',')
+    if len(ids) > 50 or any(not (i.isascii() and i.isdigit() and len(i) <= 18) for i in ids):
+        raise ValueError()
+    people = get_user_model().objects.filter(pk__in=ids, is_active=True, avatar__startswith='bundled/avatars/')
+    return JsonResponse({'avatars': {str(p.pk): p.bundled_avatar for p in people if p.bundled_avatar}})
 
 
 @require_GET

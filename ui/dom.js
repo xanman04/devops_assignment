@@ -72,8 +72,9 @@ export const initial = name => String(name || '').trim().slice(0, 1).toUpperCase
 export const reload = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
 // The router's loading line would otherwise sit above a page that is already drawn.
 export const ready = root => root.querySelector('.ui-loading')?.remove();
-export function avatar(id, name) {
-  return styled(el('span', {class: 'grp-avatar', 'aria-hidden': 'true'}, initial(name)), {'--hue': (Number(id) * 67 + 23) % 360});
+// People (not groups) are marked, so pictures() can replace the letter with their picture.
+export function avatar(id, name, person = false) {
+  return styled(el('span', {class: 'grp-avatar', 'aria-hidden': 'true', 'data-person': person && id}, initial(name)), {'--hue': (Number(id) * 67 + 23) % 360});
 }
 const platforms = [['youtube', 'YouTube', ['youtube.com', 'youtu.be']], ['soundcloud', 'SoundCloud', ['soundcloud.com']],
   ['spotify', 'Spotify', ['spotify.com']]];

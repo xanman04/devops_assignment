@@ -13,6 +13,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from groups import discovery_client, services
 from groups.transactions import domain_transaction
 from groups.context import Conflict, ContextError, NotFound, Unauthorized, Unavailable, permissions, validated_event
+from groups.photos import bundled_photo
 from groups.models import AttendanceGroup, CreationReceipt, JoinRequest, Person
 from notifications import services as notices
 from notifications.models import HealthProbe
@@ -74,7 +75,7 @@ def group_json(group):
         "event_starts_at": group.event_starts_at.isoformat(), "owner_id": group.owner_id,
         "name": group.name, "description": group.description, "capacity": group.capacity,
         "joining_mode": group.joining_mode, "member_count": group.memberships.count(),
-        "owner_name": group.owner.public_name}
+        "owner_name": group.owner.public_name, "bundled_photo": bundled_photo(group)}
 
 
 def group_input(data, *, creating=False):
@@ -83,12 +84,14 @@ def group_input(data, *, creating=False):
         allowed.add("event_id")
         if set(data) != allowed:
             raise ValueError()
+    else:
+        allowed.add("bundled_photo")
     if set(data) - allowed:
         raise ValueError()
     for field in ("event_id", "capacity"):
         if field in data and (type(data[field]) is not int or data[field] <= 0):
             raise ValueError()
-    for field in ("name", "description", "joining_mode"):
+    for field in ("name", "description", "joining_mode", "bundled_photo"):
         if field in data and not isinstance(data[field], str):
             raise ValueError()
     return data
@@ -132,7 +135,8 @@ def mine(request):
     groups = AttendanceGroup.objects.filter(memberships__user=request.actor).select_related("owner").order_by("id")
     return JsonResponse({"groups": [group_json(g) for g in groups],
         "requests": [{"id": r.pk, "group_id": r.group_id, "group_name": r.group.name,
-                      "event_id": r.group.event_id, "status": r.status}
+                      "event_id": r.group.event_id, "status": r.status,
+                      "bundled_photo": bundled_photo(r.group)}
                      for r in JoinRequest.objects.filter(applicant=request.actor).select_related("group").order_by("-id")[:200]]})
 
 
@@ -168,7 +172,9 @@ def create(request):
 @require_http_methods(["PUT"])
 @endpoint()
 def edit(request, group_id):
-    return JsonResponse(group_json(services.save_group(actor=request.actor, group_id=group_id, data=group_input(body(request)))))
+    data = group_input(body(request))
+    bundled = data.pop("bundled_photo", None)
+    return JsonResponse(group_json(services.save_group(actor=request.actor, group_id=group_id, data=data, bundled=bundled)))
 
 
 @require_http_methods(["POST"])

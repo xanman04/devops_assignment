@@ -2,6 +2,8 @@ import {api, base, currentUser, session} from './api.js';
 import {collectionBoard} from './collection.js';
 import {el, link, external, button, heading, message, date, page, emptyPanel, icon, styled, accent, initial, ready, reload} from './dom.js';
 import {cards} from './discovery.js';
+import {showPicture} from './pictures.js';
+import {showPhoto} from './groups.js';
 import {formPage, gridFormPage, row, input, textarea, select, dateTimeRow, submitRow, postForm, wireForm} from './forms.js';
 
 export {formPage} from './forms.js';
@@ -92,11 +94,13 @@ export async function profile(root, signal) {
   const totals = ['Followed events', 'Events attended', 'Groups joined'].map(label => [label, el('dd', {}, '–')]);
   const groups = el('div'), next = el('div');
   const board = el('aside', {class: 'profile-board'});
+  const portrait = styled(el('span', {class: 'profile-avatar'}, el('span', {'aria-hidden': 'true'}, initial(name))), {'--hue': (Number(user.id) * 67 + 23) % 360});
+  showPicture(portrait, user.avatar, 'Your profile picture');
   const layout = page(heading('Profile'),
     el('div', {class: 'profile-split'},
       el('div', {class: 'profile-left'},
         el('section', {class: 'profile-card', 'aria-label': 'About you'},
-          styled(el('span', {class: 'profile-avatar'}, el('span', {'aria-hidden': 'true'}, initial(name))), {'--hue': (Number(user.id) * 67 + 23) % 360}),
+          portrait,
           el('div', {class: 'profile-main'}, el('h2', {}, name), el('p', {class: 'profile-handle'}, `@${user.username}`, user.date_joined && ` · Member since ${day(user.date_joined, 'UTC', {month: 'long', year: 'numeric'})}`),
             user.bio ? el('p', {class: 'profile-bio'}, user.bio) : el('p', {class: 'profile-bio is-empty'}, 'Add a short bio so people in your groups know what you listen to.'),
             el('div', {class: 'profile-links'}, el('ul', {class: 'dj-social', 'aria-label': 'Your music profiles'}, socials),
@@ -144,11 +148,14 @@ async function myGroups(root, signal, onCount) {
   if (!data.groups.length) {root.replaceWith(emptyPanel('No groups yet.', 'Join one from an event page.', null, true)); return;}
   root.replaceWith(el('ul', {class: 'profile-tiles profile-tiles--groups'}, data.groups.slice(-3).reverse().map(group => {
     const art = el('span', {class: 'profile-tile-art'}, el('span', {class: 'profile-tile-letter', 'aria-hidden': 'true'}, initial(group.name)));
+    // As in Assignment 1, a group's own photo takes the place of its event's poster.
+    let photo = false;
+    showPhoto(group, {alt: ''}, image => {photo = true; art.style.backgroundImage = ''; art.replaceChildren(image);});
     const tile = styled(el('a', {class: 'profile-tile profile-tile--group', href: `#group/${group.id}`}, art,
       el('span', {class: 'profile-tile-body'}, el('strong', {}, group.name), el('small', {}, group.event_title))), {'--event-accent': accent()});
     api('discovery', `/api/events/${group.event_id}/content/`, {signal, quick: true}).then(event => {
       styled(tile, {'--event-accent': accent(event)});
-      poster(event, source => {art.style.backgroundImage = `url("${source}")`; art.replaceChildren();});
+      poster(event, source => {if (!photo) {art.style.backgroundImage = `url("${source}")`; art.replaceChildren();}});
     }).catch(() => { /* The plain tile stays. */ });
     return el('li', {}, tile);
   })));
@@ -242,7 +249,7 @@ export async function eventForm(root, id, signal) {
     row('Categories:', select('categories', genres.categories.map(item => [item.id, item.name]), initialData.categories || [], {multiple: true, required: true})),
     row('Tags:', select('tags', genres.tags.map(item => [item.id, item.name, {'data-category': item.category_id}]), initialData.tags || [], {multiple: true, 'data-filter-by': 'id_categories', 'data-multi-picker': 'tags'})),
     row('Artists / DJs:', select('performers', artists.artists.map(item => [item.id, item.name, {'data-genres': item.category_ids.map(key => names.get(key)).filter(Boolean).join('|')}]), initialData.performers || [], {multiple: true, size: 8, 'data-multi-picker': 'artists and DJs'}),
-      {help: 'Search or filter by genre, then click as many as you like. Add a missing profile in admin first.'}),
+      {help: 'Search or filter by genre, then click as many as you like.'}),
   ], async fields => {
     const values = {};
     for (const name of ['venue', 'title', 'description', 'ticket_url']) values[name] = fields.get(name);

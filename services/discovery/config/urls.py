@@ -8,6 +8,7 @@ urlpatterns = [
     path("api/moderation/reports/<int:report_id>/review/", moderation_api.review_report),
     path("api/auth/register/", account_api.register),
     path("api/account/", account_api.account),
+    path("api/people/avatars/", account_api.avatars),
     path("api/account/collection/", account_api.my_collection),
     path("api/events/<int:event_id>/references/", account_api.event_references),
     path("api/events/<int:event_id>/references/<int:reference_id>/", account_api.event_reference),

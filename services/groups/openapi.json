@@ -324,6 +324,14 @@
                           "group_name": {
                             "type": "string"
                           },
+                          "bundled_photo": {
+                            "type": "string",
+                            "enum": [
+                              "",
+                              "demo/groups/smith-family.webp"
+                            ],
+                            "description": "Demo picture under the static UI's assets; empty when there is none. Never an uploaded file."
+                          },
                           "event_id": {
                             "type": "integer",
                             "format": "int64"
@@ -3264,6 +3272,14 @@
             "type": "string",
             "maxLength": 150,
             "description": "Public name of the owner. Absent only when a creation is replayed from a receipt stored before this field existed."
+          },
+          "bundled_photo": {
+            "type": "string",
+            "enum": [
+              "",
+              "demo/groups/smith-family.webp"
+            ],
+            "description": "Demo picture under the static UI's assets; empty when there is none. Never an uploaded file."
           }
         },
         "additionalProperties": false
@@ -3326,6 +3342,14 @@
               "public",
               "approval_required"
             ]
+          },
+          "bundled_photo": {
+            "type": "string",
+            "enum": [
+              "",
+              "demo/groups/smith-family.webp"
+            ],
+            "description": "The only way to set a group photo: one of the pictures bundled with the static UI, or empty to clear it. Files cannot be uploaded, and any other value is refused."
           }
         },
         "additionalProperties": false

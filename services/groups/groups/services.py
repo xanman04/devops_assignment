@@ -13,7 +13,7 @@ from django.utils import timezone
 from .context import can_manage, require_permission, require_user, require_event
 from notifications.models import Notification
 from .models import AttendanceGroup, GroupBan, GroupHistory, GroupNotice, JoinRequest, Membership, Message
-from .photos import prepare_photo
+from .photos import BUNDLED_PHOTOS, prepare_photo
 from .transactions import domain_write
 
 
@@ -61,13 +61,15 @@ def get_group(*, group_id, actor=None):
 
 
 @domain_write
-def save_group(*, actor, data, group_id=None, photo=None, remove_photo=False):
+def save_group(*, actor, data, group_id=None, photo=None, remove_photo=False, bundled=None):
     """Top-level write boundary: remove any newly written file if this write fails."""
     require_user(actor)
     if group_id:
         _manager(actor, _group(group_id))
     if photo is not None and remove_photo:
         raise ValidationError("Choose either a new photo or photo removal.")
+    if bundled is not None and (photo is not None or remove_photo or bundled not in BUNDLED_PHOTOS | {""}):
+        raise ValidationError("Unknown bundled photo.")
     prepared = prepare_photo(photo) if photo is not None else None
     new_name = None
     storage = AttendanceGroup._meta.get_field("photo").storage
@@ -92,12 +94,15 @@ def save_group(*, actor, data, group_id=None, photo=None, remove_photo=False):
                 group.event_starts_at = event['starts_at']
                 if Membership.objects.filter(user=actor, group__event_id=group.event_id).exists():
                     raise ValidationError("Leave your existing group before creating another for this event.")
-            group.full_clean()
+            old_name = group.photo.name
+            if bundled is not None:
+                group.photo = bundled
+            # A bundled picture has no file in this service's storage to measure.
+            group.full_clean(exclude=["photo"] if group.photo.name in BUNDLED_PHOTOS else None)
             if len(group.description) > 2000:
                 raise ValidationError("Group descriptions must be at most 2,000 characters.")
             if group_id and group.capacity < group.memberships.count():
                 raise ValidationError("Capacity cannot be below the current number of members.")
-            old_name = group.photo.name
             if prepared is not None:
                 group.photo.save(prepared.name, prepared, save=False)
                 new_name = group.photo.name
@@ -107,7 +112,7 @@ def save_group(*, actor, data, group_id=None, photo=None, remove_photo=False):
             if not group_id:
                 Membership.objects.create(group=group, user=actor)
                 _record(actor, GroupHistory.Kind.CREATED, group)
-            if (prepared is not None or remove_photo) and old_name:
+            if (prepared is not None or remove_photo or bundled is not None) and old_name and old_name not in BUNDLED_PHOTOS:
                 transaction.on_commit(lambda: storage.delete(old_name), robust=True)
         return group
     except Exception:
@@ -144,7 +149,7 @@ def _leave(group, user, *, announce=True):
 def _delete(group):
     storage, name = group.photo.storage, group.photo.name
     group.delete()
-    if name:
+    if name and name not in BUNDLED_PHOTOS:
         transaction.on_commit(lambda: storage.delete(name), robust=True)
 
 
@@ -361,6 +366,6 @@ def chat_signature(*, actor, group_id):
 def open_photo(*, group_id, actor=None):
     # Same visibility as the discoverable group card; messages remain members-only.
     group = get_group(group_id=group_id, actor=actor)
-    if not group.photo:
+    if not group.photo or group.photo.name in BUNDLED_PHOTOS:
         raise FileNotFoundError("This group has no uploaded photo.")
     return group.photo.open("rb")

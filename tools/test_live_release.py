@@ -71,6 +71,64 @@ class ReleaseTests(unittest.TestCase):
         self.assertFalse((release.directory()/'firewall.json').exists())
         self.assertEqual(azure.call_count, 1)
 
+    def fixture_release(self):
+        release.write('configuration.json', {'sha': 'b'*40, 'urls': {'discovery': 'https://example.invalid'}})
+
+    retired = {'hidden_event_ids': [7], 'retired_venue_ids': [3]}
+
+    def public(self, events=(), venues=()):
+        return [io.BytesIO(json.dumps({key: [{'id': i} for i in ids]}).encode())
+                for key, ids in (('events', events), ('venues', venues))]
+
+    @patch('live_release.discovery_command')
+    @patch('live_release.inspect_release')
+    def test_retire_after_run_skips_when_no_release_was_inspected(self, inspect, command):
+        release.retire_after_run()
+        inspect.assert_not_called(); command.assert_not_called()
+
+    @patch('live_release.discovery_command', return_value=retired)
+    @patch('live_release.inspect_release', side_effect=ValueError('Main advanced'))
+    def test_retire_after_run_does_not_need_main_to_stay_still(self, inspect, command):
+        self.fixture_release()
+        with patch('live_release.urlopen', side_effect=self.public([1, 2], [4])):
+            release.retire_after_run()
+        command.assert_called_once_with('retire_live_check', ())
+        self.assertEqual(release.read('fixture-retired.json'), self.retired)
+        with self.assertRaises(ValueError): release.retire()
+        self.assertEqual(command.call_count, 1)
+
+    @patch('live_release.discovery_command', return_value=retired)
+    def test_retire_fails_visibly_if_the_event_or_venue_is_still_listed(self, command):
+        self.fixture_release()
+        for listed in (self.public([7], []), self.public([], [3])):
+            with patch('live_release.urlopen', side_effect=listed), self.assertRaises(RuntimeError):
+                release.retire_after_run()
+
+    @patch('live_release.subprocess.run')
+    @patch('live_release.az')
+    def test_retire_uses_the_inspected_image_and_removes_its_firewall_rule(self, azure, run):
+        self.fixture_release()
+        rule = {'name': 'student-verify-123'}
+        azure.side_effect = lambda *args: [rule] if 'list' in args else {}
+        for code, output in ((0, json.dumps(self.retired)), (1, '')):
+            azure.reset_mock(); run.return_value = release.subprocess.CompletedProcess([], code, output, 'secret detail')
+            with patch.dict(os.environ, {'DISCOVERY_DB_PASSWORD': 'not-printed'}), \
+                    patch('live_release.urlopen', side_effect=[io.BytesIO(b'203.0.113.9'), *self.public()]):
+                if code:
+                    with self.assertRaises(RuntimeError) as failure: release.retire_after_run()
+                    self.assertNotIn('secret detail', str(failure.exception))
+                else:
+                    release.retire_after_run()
+            command = run.call_args.args[0]
+            self.assertEqual(command[-4:], ['ghcr.io/xanman04/bassline-discovery:'+'b'*40, 'python', 'manage.py', 'retire_live_check'])
+            self.assertFalse(any('not-printed' in part for part in command))
+            self.assertIn('delete', azure.call_args_list[-1].args)
+            self.assertFalse((release.directory()/'firewall.json').exists())
+
+    def test_unknown_operator_commands_are_refused(self):
+        self.fixture_release()
+        with self.assertRaises(ValueError): release.discovery_command('flush', ())
+
     def migration_fixture(self):
         baseline = json.loads((release.ROOT/'evidence/azure/2026-11-23-before-slug-migration.json').read_text(encoding='utf-8'))
         release.write('configuration.json', {'sha': 'a'*40, 'urls': {'discovery': 'https://example.invalid'}})

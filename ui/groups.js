@@ -1,6 +1,7 @@
 import {api, base, currentUser} from './api.js';
 import {el, link, heading, date, page, backLink, emptyPanel, avatar, styled, accent, initial, ready, reload} from './dom.js';
 import {requireAccount} from './accounts.js';
+import {pictures} from './pictures.js';
 
 // Markup, classes and wording follow Assignment 1's templates/groups/*.html; assets/live.css styles them.
 const when = (value, zone) => date(value, zone, {year: undefined});
@@ -73,10 +74,21 @@ function showPoster(art, info) {
   image.src = source;
 }
 
+// A group's bundled demo picture takes its letter's place once it has loaded, so a missing file leaves the letter.
+export function showPhoto(group, attrs, place) {
+  if (!/^demo\/groups\/[a-z0-9-]+\.webp$/.test(group.bundled_photo || '')) return;
+  const image = el('img', attrs);
+  image.addEventListener('load', () => place(image), {once: true});
+  image.src = `assets/${group.bundled_photo}`;
+}
 const shorten = text => text.length > 110 ? `${text.slice(0, 109)}…` : text;
 export function groupRows(groups) {
-  return el('ul', {class: 'go-list'}, groups.map(group => el('li', {}, el('a', {class: 'go-row', href: `#group/${group.id}`},
-    el('span', {class: 'go-avatar go-avatar-letter', 'aria-hidden': 'true'}, initial(group.name)),
+  const letter = group => {
+    const node = el('span', {class: 'go-avatar go-avatar-letter', 'aria-hidden': 'true'}, initial(group.name));
+    showPhoto(group, {class: 'go-avatar', alt: ''}, image => node.replaceWith(image));
+    return node;
+  };
+  return el('ul', {class: 'go-list'}, groups.map(group => el('li', {}, el('a', {class: 'go-row', href: `#group/${group.id}`}, letter(group),
     el('span', {class: 'go-main'}, el('strong', {}, group.name), el('span', {class: 'go-desc'}, shorten(group.description))),
     el('span', {class: 'go-meta'}, mode(group), el('span', {class: 'go-spots'}, joined(group))),
     el('span', {class: 'go-arrow', 'aria-hidden': 'true'}, '→')))));
@@ -103,6 +115,7 @@ export async function eventGroups(root, id, signal) {
 function groupCard(group) {
   const art = el('span', {class: 'grp-card-art'}, el('span', {class: 'grp-card-letter', 'aria-hidden': 'true'}, initial(group.name)),
     group.owner_id === currentUser().id && el('span', {class: 'grp-badge grp-card-role'}, 'Owner'));
+  showPhoto(group, {alt: ''}, image => {art.querySelector('.grp-card-letter')?.remove(); art.prepend(image);});
   const time = el('span', {class: 'grp-card-when'}, when(group.event_starts_at));
   const card = styled(el('a', {class: 'grp-card', href: `#group/${group.id}`}, art, el('span', {class: 'grp-card-body'},
     el('strong', {}, group.name), el('span', {class: 'grp-card-event'}, group.event_title), time,
@@ -116,8 +129,9 @@ function groupCard(group) {
   }};
 }
 function sentRow(request) {
-  const about = el('small');
-  const row = styled(el('a', {class: 'grp-req grp-req--genre', href: `#group/${request.group_id}`}, avatar(request.group_id, request.group_name),
+  const about = el('small'), face = avatar(request.group_id, request.group_name);
+  showPhoto(request, {alt: ''}, image => face.replaceChildren(image));
+  const row = styled(el('a', {class: 'grp-req grp-req--genre', href: `#group/${request.group_id}`}, face,
     el('span', {class: 'grp-req-main'}, el('strong', {}, request.group_name), about),
     request.status === 'approved' && el('span', {class: 'grp-req-cta'}, 'Open to accept →'), status(request.status)), {'--event-accent': accent()});
   return {node: row, decorate(info) {
@@ -127,7 +141,7 @@ function sentRow(request) {
 }
 const applicant = request => request.applicant_name || `Applicant #${request.applicant_id}`;
 function receivedRow(request, group) {
-  const row = styled(el('a', {class: 'grp-req grp-req--genre', href: `#group/${group.id}/requests`}, avatar(request.applicant_id, applicant(request)),
+  const row = styled(el('a', {class: 'grp-req grp-req--genre', href: `#group/${group.id}/requests`}, avatar(request.applicant_id, applicant(request), true),
     el('span', {class: 'grp-req-main'}, el('strong', {}, applicant(request)), el('small', {}, `${group.name} · ${group.event_title}`)),
     el('span', {class: 'grp-req-cta'}, 'Review →')), {'--event-accent': accent()});
   return {node: row, decorate(info) {styled(row, {'--event-accent': accent(info)});}};
@@ -166,6 +180,7 @@ export async function mine(root, signal) {
         failed ? slim('Some requests could not load.', 'Please try again shortly.') : !received.length && slim('No requests to review.'))))));
   layout.classList.add('grp-mine');
   root.append(layout);
+  pictures(layout, signal);
 }
 
 // Assignment 1's form card: labels above fields, errors listed at the top, one Save button.
@@ -233,16 +248,17 @@ async function requestsPage(root, id, signal) {
     el('div', {class: 'grp-page-head'}, el('p', {class: 'event-kicker'}, 'GROUP REQUESTS'), el('h1', {}, `Requests for ${group.name}`),
       el('p', {}, 'Approving adds the person to the group straight away. If they are already in another group for this event, they get an offer to accept instead, and no place is reserved.')),
     section('req-heading', 'Join requests', rows.length ? el('ul', {class: 'grp-req-list'}, rows.map(r => el('li', {class: 'grp-req grp-req--static'},
-      avatar(r.applicant_id, applicant(r)), el('span', {class: 'grp-req-main'}, el('strong', {}, applicant(r)), el('small', {}, `Requested ${stamp(r.requested_at, 'UTC')} UTC`)),
+      avatar(r.applicant_id, applicant(r), true), el('span', {class: 'grp-req-main'}, el('strong', {}, applicant(r)), el('small', {}, `Requested ${stamp(r.requested_at, 'UTC')} UTC`)),
       status(r.status, label(r)), r.status === 'pending' && el('span', {class: 'grp-req-actions'}, review(r, true), review(r, false)))))
       : slim('No requests.', 'New requests from people who want to join will show up here.')),
     section('bans-heading', 'Active bans', bans.bans.length ? el('ul', {class: 'grp-req-list'}, bans.bans.map(b => el('li', {class: 'grp-req grp-req--static'},
-      avatar(b.user_id, b.display_name), el('span', {class: 'grp-req-main'}, el('strong', {}, b.display_name), el('small', {}, b.reason || 'No reason given')),
+      avatar(b.user_id, b.display_name, true), el('span', {class: 'grp-req-main'}, el('strong', {}, b.display_name), el('small', {}, b.reason || 'No reason given')),
       el('span', {class: 'grp-req-actions'}, post('Lift ban', 'btn btn-ghost btn-sm', async () => {
         await api('groups', `/api/bans/${b.id}/lift/`, {method: 'POST', data: {}, signal});
         if (!signal.aborted) reload();
       }))))) : slim('No active bans.'))), {'--event-accent': accent()});
   root.append(article);
+  pictures(article, signal);
   const info = await eventInfo(group.event_id, signal);
   if (!signal.aborted && info && !info.missing) styled(article, {'--event-accent': accent(info)});
 }
@@ -278,16 +294,18 @@ export async function detail(root, id, signal) {
   const ownerFact = el('div', {hidden: true});
   const showOwner = name => {
     ownerFact.hidden = false;
-    ownerFact.replaceChildren(el('span', {class: 'grp-fact-label'}, 'OWNER'), el('span', {class: 'grp-fact-person'}, avatar(group.owner_id, name), el('strong', {}, name)));
+    ownerFact.replaceChildren(el('span', {class: 'grp-fact-label'}, 'OWNER'), el('span', {class: 'grp-fact-person'}, avatar(group.owner_id, name, true), el('strong', {}, name)));
   };
   if (group.owner_name) showOwner(group.owner_name);
   const eventTime = el('span', {}, when(group.event_starts_at));
   const eventLink = el('a', {class: 'grp-event', href: `#event/${group.event_id}`}, el('strong', {}, group.event_title), eventTime);
   const back = backLink(`#event/${group.event_id}`);
+  const photo = el('div', {class: 'grp-photo'}, el('span', {class: 'grp-photo-letter', 'aria-hidden': 'true'}, initial(group.name)));
+  showPhoto(group, {alt: 'Group photo'}, image => photo.replaceChildren(image));
   const actions = el('div', {class: 'grp-actions'});
   const body = el('div', {class: 'grp-body'});
   const article = styled(el('article', {class: 'grp'}, back,
-    el('header', {class: 'grp-hero'}, el('div', {class: 'grp-photo'}, el('span', {class: 'grp-photo-letter', 'aria-hidden': 'true'}, initial(group.name))),
+    el('header', {class: 'grp-hero'}, photo,
       el('div', {class: 'grp-hero-copy'}, el('p', {class: 'event-kicker'}, 'ATTENDANCE GROUP'), el('h1', {}, group.name), eventLink,
         el('div', {class: 'grp-desc'}, group.description),
         el('div', {class: 'grp-facts'}, fact('MEMBERS', el('strong', {}, total, ' members'), factDots),
@@ -305,6 +323,7 @@ export async function detail(root, id, signal) {
   let zone = 'Europe/Paris', redraw;
   showActions(null);
   root.append(article);
+  pictures(article, signal);
   eventInfo(group.event_id, signal).then(info => {
     if (!info || signal.aborted) return;
     if (info.missing) {
@@ -367,7 +386,7 @@ export async function detail(root, id, signal) {
   function messageRow(m, names) {
     const own = m.author_id === user.id;
     const name = names.get(m.author_id) || 'Former member';
-    return el('div', {class: `grp-msg${own ? ' grp-msg--mine' : ''}${m.deleted_at ? ' grp-msg--removed' : ''}`}, avatar(m.author_id, name),
+    return el('div', {class: `grp-msg${own ? ' grp-msg--mine' : ''}${m.deleted_at ? ' grp-msg--removed' : ''}`}, avatar(m.author_id, name, true),
       el('div', {class: 'grp-msg-main'}, el('div', {class: 'grp-msg-meta'}, el('strong', {}, name), m.author_id === group.owner_id && el('span', {class: 'grp-badge'}, 'Owner'),
         el('time', {datetime: m.created_at}, stamp(m.created_at, zone)), m.edited_at && el('span', {class: 'grp-edited'}, 'edited')),
       m.deleted_at ? el('div', {class: 'grp-bubble grp-bubble--removed'}, 'Message removed.') : el('div', {class: 'grp-bubble'}, m.body),
@@ -381,7 +400,7 @@ export async function detail(root, id, signal) {
       await api('groups', `/api/groups/${id}/members/${m.user_id}/remove/`, {method: 'POST', data: data(), signal}); await poll(true);
     };
     const reason = el('input', {id: `ban-${m.user_id}`, name: 'reason', maxlength: 2000, placeholder: 'Ban reason (optional)'});
-    return el('li', {class: 'grp-member'}, avatar(m.user_id, name),
+    return el('li', {class: 'grp-member'}, avatar(m.user_id, name, true),
       el('span', {class: 'grp-member-name'}, el('strong', {}, name), m.user_id === group.owner_id && el('span', {class: 'grp-badge'}, 'Owner'), m.user_id === user.id && el('small', {}, 'You')),
       manager && m.user_id !== group.owner_id && el('details', {class: 'grp-manage'}, el('summary', {'aria-label': `Manage ${name}`}, '⋯'), el('div', {class: 'grp-manage-menu'},
         post('Remove from group', 'btn btn-ghost btn-sm', remove(() => ({}))),
@@ -400,6 +419,7 @@ export async function detail(root, id, signal) {
       : [el('div', {class: 'grp-empty'}, el('strong', {}, 'No messages yet.'), el('span', {}, 'Say hello and suggest a meeting spot.'))]));
     members.replaceChildren(el('div', {class: 'grp-board-head'}, el('h2', {id: 'members-heading'}, 'Members'), el('span', {}, `${data.members.length} of ${group.capacity}`)),
       el('ul', {class: 'grp-member-list'}, data.members.map(memberRow)));
+    pictures(article, signal);
   }
   let signature = '', timer, latest;
   redraw = () => {if (latest && !members.querySelector('.grp-manage[open]')) {const stick = atBottom(); draw(latest); if (stick) toBottom();}};

@@ -3,6 +3,7 @@ import json
 import os
 from datetime import timedelta
 from io import StringIO
+from pathlib import Path
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -11,7 +12,7 @@ from django.core.management.base import CommandError
 from django.test import TestCase
 from django.utils import timezone
 
-from discovery.models import Event, EventCard, EventFollow, Venue
+from discovery.models import Event, EventCard, EventChange, EventFollow, Venue
 from discovery.services import public_events
 
 PASSWORD = 'Distant-comet-demo-471'
@@ -37,7 +38,9 @@ class DemoContentTests(TestCase):
         events = Event.objects.all()
         self.assertTrue(all(now < e.starts_at < now + timedelta(days=66) for e in events))
         self.assertEqual(public_events().count(), 25)
-        self.assertTrue(all(e.demo_poster and 'Fictional demo listing.' in e.description for e in events))
+        self.assertTrue(all(e.demo_poster and e.description for e in events))
+        visible = [e.description for e in events] + [text for v in Venue.objects.all() for text in (v.name, v.address)]
+        self.assertFalse([text for text in visible if 'demo' in text.lower() or 'fictional' in text.lower()])
         rick = get_user_model().objects.get(username='rick_sanchez')
         self.assertTrue(rick.check_password(PASSWORD))
         self.assertFalse(rick.is_staff or rick.is_superuser)
@@ -48,6 +51,53 @@ class DemoContentTests(TestCase):
         self.assertEqual((again['events_created'], again['events_moved']), (0, 0))
         self.assertEqual(counts, (Event.objects.count(), Venue.objects.count(), EventCard.objects.count(),
                                   EventFollow.objects.count()))
+
+    def test_removes_earlier_demo_wording_and_nothing_else(self):
+        self.load()
+        organizer = get_user_model().objects.get(username='demo_organizer')
+        old, edited, shouted = Event.objects.order_by('pk')[:3]
+        plain, note = old.description, '\n\nFictional demo listing.'
+        kept = {edited.pk: edited.description + note + ' Doors at nine.', shouted.pk: shouted.description + note.upper()}
+        Event.objects.filter(pk=old.pk).update(description=plain + note)
+        for pk, description in kept.items():
+            Event.objects.filter(pk=pk).update(description=description)
+        address = 'Fictional demo venue — not a real address or destination.'
+        venue = Venue.objects.get(name='Canal Room')
+        Venue.objects.filter(pk=venue.pk).update(name='Demo: Canal Room', address=address)
+        theirs = Venue.objects.create(name='Demo: Canal Room', address=address, latitude='1', longitude='1', timezone='Europe/Paris',
+                                      submitted_by=get_user_model().objects.create_user('someone', password=PASSWORD))
+        relocated = Venue.objects.get(name='Northside Hall')
+        Venue.objects.filter(pk=relocated.pk).update(name='Demo: Northside Hall', address='A street the owner typed')
+        changes, venues = EventChange.objects.count(), Venue.objects.count()
+        for _ in range(2):
+            self.load()
+            self.assertEqual(Event.objects.get(pk=old.pk).description, plain)
+            self.assertEqual({pk: Event.objects.get(pk=pk).description for pk in kept}, kept)
+            venue.refresh_from_db()
+            self.assertEqual((venue.name, venue.address), ('Canal Room', ''))
+            theirs.refresh_from_db()
+            relocated.refresh_from_db()
+            self.assertEqual((theirs.name, theirs.address), ('Demo: Canal Room', address))
+            self.assertEqual(relocated.name, 'Demo: Northside Hall')
+            self.assertEqual(EventChange.objects.count(), changes)
+            self.assertEqual(Venue.objects.count(), venues + 1)  # the relocated one no longer matches, so its record is added again
+        self.assertEqual(Venue.objects.filter(submitted_by=organizer, name='Canal Room').count(), 1)
+
+    def test_bundled_pictures_are_set_once_and_every_file_ships_with_the_ui(self):
+        self.load()
+        users = get_user_model().objects
+        pictures = {u.username: u.bundled_avatar for u in users.exclude(avatar='')}
+        self.assertEqual(pictures['rick_sanchez'], 'demo/avatars/rick_sanchez.webp')
+        self.assertNotIn('demo_sam', pictures)
+        assets = Path(__file__).resolve().parents[3] / 'ui' / 'assets'
+        for path in pictures.values():
+            self.assertTrue((assets / path).is_file(), path)
+        # Accounts loaded before pictures existed get theirs; a different one is left alone.
+        users.filter(username='rick_sanchez').update(avatar='')
+        users.filter(username='jerry_smith').update(avatar='avatars/own.jpg')
+        self.load()
+        self.assertEqual(users.get(username='rick_sanchez').bundled_avatar, 'demo/avatars/rick_sanchez.webp')
+        self.assertEqual(users.get(username='jerry_smith').avatar.name, 'avatars/own.jpg')
 
     def test_dates_move_forward_only_when_asked(self):
         self.load()

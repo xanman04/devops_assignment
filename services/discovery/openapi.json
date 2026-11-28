@@ -1935,6 +1935,107 @@
         }
       }
     },
+    "/api/people/avatars/": {
+      "get": {
+        "operationId": "account__api_people_avatars_",
+        "description": "Bundled demo pictures of up to 50 people. People without one are left out.",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "description": "Comma-separated account IDs, at most 50.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{1,18}(,[0-9]{1,18}){0,49}$"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credential missing, invalid or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Inactive account or operation forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record unavailable or missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed"
+          },
+          "503": {
+            "description": "Own database unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "avatars"
+                  ],
+                  "properties": {
+                    "avatars": {
+                      "type": "object",
+                      "description": "Path under the static UI's assets by account ID.",
+                      "additionalProperties": {
+                        "type": "string",
+                        "pattern": "^demo/avatars/[a-z0-9_]{1,60}[.]webp$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/account/": {
       "get": {
         "operationId": "ui_get__api_account_",
@@ -5062,7 +5163,8 @@
           "apple_music_url",
           "soundcloud_url",
           "can_moderate",
-          "date_joined"
+          "date_joined",
+          "avatar"
         ],
         "properties": {
           "id": {
@@ -5101,6 +5203,10 @@
             "type": "string",
             "format": "date-time",
             "description": "When the signed-in person registered."
+          },
+          "avatar": {
+            "type": "string",
+            "description": "Bundled picture under the static UI assets, or empty."
           }
         },
         "additionalProperties": false

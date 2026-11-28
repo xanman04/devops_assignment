@@ -73,8 +73,10 @@ sees an empty collection. The profile also shows the bio, music links and a genr
 chart drawn from the collected cards. Group owners manage bans on the group page, and
 moderators review venues and reports.
 
-Image upload and cropping are the deliberately deferred pages (ADR 10), so demo
-accounts and groups show no pictures.
+Image upload and cropping are the deliberately deferred pages (ADR 10). The demo accounts'
+avatars and the Smith Family group photo ship as small static files under `ui/assets/demo`
+and are shown where Assignment 1 showed them; the services only ever return those reserved
+names, never an uploaded or chosen path.
 
 ## Differences from Assignment 1
 
@@ -82,8 +84,10 @@ The interface is meant to match the final Assignment 1 design exactly (same mark
 names, wording and spacing, compared page by page on the same demo data). These differences
 remain, with the reason:
 
-- **Uploads (ADR 10):** no avatar, group photo or poster upload fields, no crop screen, so
-  avatars and group photos show letters and the Pickle Rick poster is the bundled image.
+- **Uploads (ADR 10):** no avatar, group photo or poster upload fields and no crop screen. Only
+  bundled demo pictures are shown; accounts and groups without one show a letter (this includes
+  one demo avatar and one demo group photo that were left out on purpose), and the Pickle Rick
+  poster is the bundled image. Avatars are shown to signed-in people only, as in Assignment 1.
 - **Account activity (no activity API):** the page and its links ("Account activity", "View all
   activity and account history", "My requests and followed events") are absent; the APIs give no
   dates for listings, follows or join requests.
@@ -97,8 +101,10 @@ remain, with the reason:
   without a source link shown as plain text (an empty link is not accessible), a moderator
   button on the profile and a link to add listening references (they replace what
   Assignment 1's Django admin gave staff), and an accessible name on the genre picker list.
-- **Demo data, not interface:** descriptions end with "Fictional demo listing.", and the demo
-  accounts' join dates differ from Assignment 1's.
+- **Demo data, not interface:** the demo accounts' join dates and the names of five unused demo
+  venues differ from Assignment 1's.
+- **Wording removed because a production site has no such page:** the event form no longer
+  says "Add a missing profile in admin first."
 - **Tap targets:** sizes are Assignment 1's, which are smaller than 44 px in places on phones.
 
 

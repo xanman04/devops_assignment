@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: Verify with controlled outages, recover, grant a moderator or load demo content
+        description: Verify with controlled outages, recover, grant a moderator, load demo content or hide the fixture event
         type: choice
         default: verify
-        options: [verify, recover, moderator, demo]
+        options: [verify, recover, moderator, demo, retire]
       refresh_demo_dates:
         description: Also move existing demo events forward from today (demo operation only)
         type: boolean
@@ -77,6 +77,13 @@ jobs:
       - name: Always restore stopped apps and remove temporary SQL firewall rule
         if: always() && inputs.operation != 'recover'
         run: python tools/live_release.py restore
+      - name: Always hide the verification event and venue from public listings again
+        if: always() && inputs.operation == 'verify'
+        timeout-minutes: 8
+        run: python tools/live_release.py retire-after-run
+      - name: Hide a verification event and venue left public by an earlier run
+        if: inputs.operation == 'retire'
+        run: python tools/live_release.py retire
       - name: Explicit recovery if a killed runner lost its markers
         if: inputs.operation == 'recover'
         run: python tools/live_release.py recover

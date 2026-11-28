@@ -14,7 +14,7 @@ from urllib.request import Request, urlopen
 FIXTURE = Path(__file__).resolve().parent / "demo_groups.json"
 
 
-def call(base, path, data=None, token=None, key=None, attempts=8):
+def call(base, path, data=None, token=None, key=None, attempts=8, method=None):
     """JSON request. Retries only cold-start style failures, which these idempotent steps tolerate."""
     headers = {"Content-Type": "application/json"}
     if token:
@@ -24,14 +24,14 @@ def call(base, path, data=None, token=None, key=None, attempts=8):
     body = None if data is None else json.dumps(data).encode()
     for attempt in range(attempts):
         try:
-            with urlopen(Request(base + path, data=body, headers=headers), timeout=40) as response:
+            with urlopen(Request(base + path, data=body, headers=headers, method=method), timeout=40) as response:
                 return json.load(response)
         except HTTPError as error:
             if error.code != 503 or attempt == attempts - 1:
                 detail = error.read(300).decode(errors="replace")
                 raise RuntimeError(f"{path} returned {error.code}: {detail}") from None
         except URLError:
-            if data is not None and not key or attempt == attempts - 1:
+            if data is not None and not key and method != "PUT" or attempt == attempts - 1:
                 raise RuntimeError(f"{path} could not be reached.") from None
         time.sleep(5)
 
@@ -55,6 +55,9 @@ def seed(discovery, groups, password):
             "description": record["description"], "capacity": record["capacity"], "joining_mode": record["joining_mode"]},
             owner["token"], key=f"demo-group-{event_id}-{record['owner']}")
         base = f"/api/groups/{group['id']}"
+        # Not part of the creation: that payload must stay identical for its idempotency key to keep matching.
+        if call(groups, base + "/").get("bundled_photo") != record["photo"]:
+            call(groups, base + "/edit/", {"bundled_photo": record["photo"]}, owner["token"], method="PUT")
 
         def members():
             return {m["user_id"] for m in call(groups, base + "/chat/", token=owner["token"])["members"]}
@@ -87,7 +90,7 @@ def seed(discovery, groups, password):
                 call(groups, base + "/messages/", {"body": message["body"]}, author["token"])
         chat = call(groups, base + "/chat/", token=owner["token"])
         summary.append({"group_id": group["id"], "name": record["name"], "event_id": event_id,
-                        "members": len(chat["members"]), "messages": len(chat["messages"]),
+                        "photo": call(groups, base + "/")["bundled_photo"], "members": len(chat["members"]), "messages": len(chat["messages"]),
                         "active_bans": len(call(groups, base + "/bans/", token=owner["token"])["bans"])})
     return summary
 
