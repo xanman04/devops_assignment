@@ -27,6 +27,13 @@ resource "azurerm_container_app_environment" "main" {
 }
 
 resource "azurerm_mssql_server" "main" {
+  # Accepted for the student subscription rather than met; see ADR 9.
+  #checkov:skip=CKV_AZURE_113:Container Apps reaches SQL over its public endpoint; there is no virtual network
+  #checkov:skip=CKV2_AZURE_45:A private endpoint needs the paid virtual network integration above
+  #checkov:skip=CKV2_AZURE_27:Each service signs in with its own least-privilege contained SQL user
+  #checkov:skip=CKV_AZURE_23:Server auditing needs a separate audit store
+  #checkov:skip=CKV_AZURE_24:Audit retention needs the audit store above
+  #checkov:skip=CKV2_AZURE_2:Vulnerability assessment needs paid Defender for SQL
   name                         = "${var.prefix}-sql"
   resource_group_name          = local.group
   location                     = var.sql_region
@@ -61,6 +68,7 @@ resource "azapi_resource" "database" {
 }
 
 resource "azurerm_mssql_firewall_rule" "azure" {
+  #checkov:skip=CKV2_AZURE_34:0.0.0.0 admits Azure services only; the apps have no fixed outbound address
   name             = "${var.prefix}-azure-services"
   server_id        = azurerm_mssql_server.main.id
   start_ip_address = "0.0.0.0"

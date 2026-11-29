@@ -1,0 +1,6 @@
+vulnerabilities:
+  - id: CVE-2025-47273
+    purls: ["pkg:pypi/setuptools@70.3.0"]
+    statement: >-
+      Listed only in pip's own bill of materials. pip ships just the pkg_resources part of setuptools,
+      not the affected package_index download code, and the running service never calls pip.

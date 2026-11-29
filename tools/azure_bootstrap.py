@@ -19,7 +19,7 @@ def command(argv, *, data=None, json_output=True):
     # Directory display names may contain accented characters even with JSON output.
     environment = dict(os.environ, PYTHONIOENCODING='utf-8')
     result = subprocess.run(argv, input=data, capture_output=True, text=True,
-                            encoding='utf-8', errors='replace', env=environment)
+                            encoding='utf-8', errors='replace', env=environment, check=False)
     if result.returncode:
         # Never echo argv/input/stdout: setup sends generated values through stdin.
         raise RuntimeError(f'{argv[0]} {argv[1]} failed (exit {result.returncode}). No secret values are printed; inspect the scoped resource in Azure.')

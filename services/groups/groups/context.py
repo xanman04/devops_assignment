@@ -1,12 +1,13 @@
 """Request-scoped validated peer facts; never persistent permissions."""
 from contextlib import contextmanager
 from contextvars import ContextVar
+from types import MappingProxyType
 
 from django.core.exceptions import PermissionDenied
 from django.utils import timezone
 
-permissions = ContextVar("validated_identity", default={})
-events = ContextVar("validated_events", default={})
+permissions = ContextVar("validated_identity", default=MappingProxyType({}))
+events = ContextVar("validated_events", default=MappingProxyType({}))
 
 
 class Unavailable(Exception):

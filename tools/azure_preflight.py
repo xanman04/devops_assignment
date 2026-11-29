@@ -22,7 +22,7 @@ def azure_cli():
 
 def read(*arguments):
     result = subprocess.run([azure_cli(), *arguments, '--output', 'json', '--only-show-errors'],
-        text=True, capture_output=True, encoding='utf-8')
+        text=True, capture_output=True, encoding='utf-8', check=False)
     if result.returncode:
         # Account/policy commands return metadata only; never request access tokens.
         raise RuntimeError('Azure account/policy read failed. Sign in with az login --use-device-code and check the selected tenant.')

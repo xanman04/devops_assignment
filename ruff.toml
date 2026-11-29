@@ -1,0 +1,11 @@
+# Shared by both services and the tools.
+[lint]
+# E4/E9 imports and syntax, F unused or undefined names, B likely bugs, BLE blind excepts,
+# PLE errors, PLW1510 subprocess calls that silently ignore a failure.
+select = ["E4", "E9", "F", "B", "BLE", "PLE", "PLW1510"]
+# Re-raises become user-facing validation errors; Python still chains the original one.
+ignore = ["B904"]
+
+[lint.per-file-ignores]
+# The helpers defined in this loop are called only within the same pass.
+"tools/seed_demo_groups.py" = ["B023"]

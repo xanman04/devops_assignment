@@ -14,7 +14,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from config.images import prepare_image
-from notifications.models import Notification
+from notifications import services as notices
 from .models import (
     DJProfile, Event, EventChange, EventFollow, EventListeningReference, EventReport,
     GenreCategory, GenreTag, GenreListeningReference, Venue,
@@ -156,10 +156,7 @@ def _record_changes(event, actor, before, after, kind=EventChange.Kind.EVENT_EDI
     if event.venue.review_status != Venue.ReviewStatus.APPROVED:
         summary += " Location is awaiting approval or unavailable."
     recipients = event.follows.filter(user__is_active=True).values_list("user_id", flat=True)
-    Notification.objects.bulk_create([
-        Notification(recipient_id=user_id, kind=Notification.Kind.EVENT_CHANGE, event_change=record, summary=summary)
-        for user_id in recipients
-    ])
+    notices.event_changed(recipient_ids=recipients, event_change=record, summary=summary)
     return record
 
 

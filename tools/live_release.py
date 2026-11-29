@@ -132,7 +132,7 @@ def discovery_command(command_name, additional_environment, arguments=()):
     rule = prefix+'-verify-'+os.environ['GITHUB_RUN_ID']
     write('firewall.json', {'rule': rule})
     try:
-        with urlopen('https://api.ipify.org', timeout=15) as response:
+        with urlopen('https://api.ipify.org', timeout=15) as response:  # nosec B310 - literal https URL
             address = response.read(80).decode().strip()
         ipaddress.ip_address(address)
         az('sql', 'server', 'firewall-rule', 'create', '--resource-group', group, '--server', prefix+'-sql',
@@ -144,7 +144,7 @@ def discovery_command(command_name, additional_environment, arguments=()):
         for name in ('DATABASE_URL', 'DJANGO_SECRET_KEY') + additional_environment:
             command.extend(['-e', name])
         command.extend(['ghcr.io/xanman04/bassline-discovery:'+head, 'python', 'manage.py', command_name, *arguments])
-        result = subprocess.run(command, env=environment, capture_output=True, text=True)
+        result = subprocess.run(command, env=environment, capture_output=True, text=True, check=False)
         if result.returncode:
             if command_name == 'grant_moderator' and 'That Bassline account does not exist.' in result.stderr:
                 raise ValueError('The selected Bassline account does not exist. Register it first; no account or password was created.')
@@ -171,7 +171,7 @@ def hide_fixture():
     # Discovery's public answer is the evidence; the command's own output is not.
     for ids, path, key in ((result['hidden_event_ids'], '/api/browse/', 'events'),
                            (result['retired_venue_ids'], '/api/venues/', 'venues')):
-        with urlopen(read('configuration.json')['urls']['discovery']+path, timeout=60) as response:
+        with urlopen(read('configuration.json')['urls']['discovery']+path, timeout=60) as response:  # nosec B310 - https URL of the deployed release
             if any(record['id'] in ids for record in json.load(response)[key]):
                 raise RuntimeError('The verification '+key+' are still publicly listed.')
 
@@ -210,7 +210,7 @@ def load_demo(refresh_dates=False):
 def audit_migration():
     config = read('configuration.json')
     before = json.loads((ROOT/'evidence/azure/2026-11-23-before-slug-migration.json').read_text(encoding='utf-8'))
-    with urlopen(config['urls']['discovery']+'/api/genres/', timeout=30) as response:
+    with urlopen(config['urls']['discovery']+'/api/genres/', timeout=30) as response:  # nosec B310 - https URL of the deployed release
         after = json.load(response)['categories']
     original = {row['id']: row['name'] for row in before['genre_categories']}
     if not original:
@@ -268,18 +268,18 @@ def restore():
                 ensure_running(service)
                 pending.remove(service)
                 write('restore-required.json', pending)
-            except Exception:
+            except Exception:  # noqa: BLE001 - attempt every recovery step, then raise
                 errors.append(service)
     try:
         cleanup_firewall()
-    except Exception:
+    except Exception:  # noqa: BLE001 - attempt every recovery step, then raise
         errors.append('temporary firewall')
     # Recovery deliberately does not require main still to equal the dispatched SHA.
     if (directory()/'configuration.json').exists():
         try:
             config = read('configuration.json')
             health(config['urls'], config['sha'])
-        except Exception:
+        except Exception:  # noqa: BLE001 - attempt every recovery step, then raise
             errors.append('final health')
     if errors:
         raise RuntimeError('Recovery requires attention: '+', '.join(errors))
@@ -301,7 +301,7 @@ def recover_all():
                 raise ValueError('Unexpected recovery host.')
             ensure_running(service)
             health({service: 'https://'+host}, image[len(expected):])
-        except Exception:
+        except Exception:  # noqa: BLE001 - attempt every recovery step, then raise
             failures.append(service)
     for rule in az('sql', 'server', 'firewall-rule', 'list', '--resource-group', group, '--server', prefix+'-sql'):
         if re.fullmatch(re.escape(prefix)+r'-verify-[0-9]+', rule['name']):

@@ -9,4 +9,4 @@ if __name__ == "__main__":
     django.setup()
     from config.startup import initialize
     initialize()
-    serve(get_wsgi_application(), host="0.0.0.0", port=int(os.environ.get("PORT", "8000")))
+    serve(get_wsgi_application(), host="0.0.0.0", port=int(os.environ.get("PORT", "8000")))  # nosec B104 - a container listens on its own interface; ingress limits access
