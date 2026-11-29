@@ -65,13 +65,18 @@ export async function collectionBoard(board, signal, onTotals) {
     }),
     ...data.cards.map(card => ({...card, kind: 'event', tier: '', proof: [], color: safeColor(card.color), detail: when(card), palette: fromColor(safeColor(card.color))})),
   ];
+  // Venue and date on their own lines; the hidden dot keeps the text whole for the opened card.
+  const lines = detail => {
+    const at = detail.lastIndexOf(' · ');
+    return [detail.slice(0, at), el('span', {class: 'badge-dot'}, ' · '), el('span', {class: 'badge-date'}, detail.slice(at + 3))];
+  };
   const foil = (tile, palette) => styled(tile, {'--f1': palette[0], '--f2': palette[1], '--f3': palette[2]});
   const tiles = badges.map(badge => {
     const tier = badge.tier.toLowerCase();
     const art = el('span', {class: 'badge-art'}, badge.kind === 'achievement' && icon(`tier-${tier}`, 'badge-glyph'));
     const tile = styled(el('li', {class: `badge-card badge-card--${badge.kind}${tier && ` tier-${tier}`}`, 'data-tier': badge.tier, 'data-genre': badge.genre, tabindex: 0, role: 'button', 'aria-haspopup': 'dialog'},
       art, el('span', {class: 'badge-foil', 'aria-hidden': 'true'}),
-      el('span', {class: 'badge-text'}, el('strong', {}, badge.title), el('small', {}, badge.detail)),
+      el('span', {class: 'badge-text'}, el('strong', {}, badge.title), el('small', {}, badge.kind === 'event' ? lines(badge.detail) : badge.detail)),
       badge.proof.length > 0 && el('div', {class: 'badge-proof'}, el('b', {}, `Earned from ${badge.proof.length} events`),
         el('ul', {}, badge.proof.map(card => el('li', {}, card.title, ' ', el('small', {}, when(card)))))),
       badge.tier && el('span', {class: 'badge-tier'}, badge.tier)), {'--badge': badge.color});
