@@ -103,7 +103,9 @@ remain, with the reason:
   Assignment 1's Django admin gave staff), and an accessible name on the genre picker list.
 - **Discovery layout (owner's request):** Discover has a compact layout (smaller tiles, one
   spacing for every row, venue and date on separate lines, a one-line location prompt with a
-  "Use my location" button). Event, genre and artist pages have smaller heroes and tighter cards.
+  "Use my location" button). Event, genre and artist pages have tighter cards. Page titles keep Assignment 1's
+  sizes (the owner preferred them), Discover uses the full window width, and its event
+  tiles are 14rem wide.
 - **Account page layout (owner's request):** forms are left aligned (Log in and Create account are
   centred) with tighter fields and one rule, the colour strip, under the title; My events and the collection use smaller cards (three badges a row on
   phones), and the profile's timeline ends at its last entry.
