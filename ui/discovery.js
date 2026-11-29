@@ -91,7 +91,7 @@ function row(id, title, tiles, empty, signal) {
 const eventTile = event => styled(el('a', {class: 'browse-tile event-tile', href: `#event/${event.id}`},
   artwork(event) ? withPoster(el('span', {class: 'event-tile-art', 'aria-hidden': 'true'}), event)
     : el('span', {class: 'event-tile-art event-tile-art-fallback', 'aria-hidden': 'true'}, icon('events')),
-  el('span', {class: 'event-tile-copy'}, el('strong', {}, event.title), el('small', {}, `${event.venue.name} · ${tileDate(event)}`))),
+  el('span', {class: 'event-tile-copy'}, el('strong', {}, event.title), el('small', {}, el('span', {class: 'event-tile-line'}, event.venue.name), ' ', el('span', {class: 'event-tile-line'}, tileDate(event))))),
 {'--tile-color': accent(event, '#9ca0a9')});
 const genreTile = category => styled(el('a', {class: 'browse-tile genre-tile', href: `#genre/${category.slug}`},
   art(category.name), el('strong', {title: category.name}, category.name), el('small', {}, firstSentence(category.description))), {'--tile-color': safeColor(category.color)});
@@ -180,15 +180,19 @@ export async function discover(root, search, signal) {
   // Performers within 30 km, each with their next event, soonest first.
   const track = playing.querySelector('.browse-track');
   const show = (...content) => {track.replaceChildren(...content); track.dispatchEvent(new Event('scroll'));};
-  function explain(text) {
+  function explain(text, retry) {
     if (signal.aborted) return;
-    if (!query) {show(el('p', {class: 'browse-empty'}, text)); return;}
+    if (!query) {
+      show(el('p', {class: 'browse-empty'}, text));
+      if (retry) track.append(button('Use my location', retry, {class: 'button'}));
+      return;
+    }
     playing.remove();
     if (!body.querySelector('.browse-row')) {noResults.hidden = false; searchHeading.remove();}
   }
   const enable = 'Enable location access to see performers playing near you.';
   if (!navigator.geolocation) {explain(enable); return;}
-  navigator.geolocation.getCurrentPosition(({coords}) => {
+  const locate = blocked => navigator.geolocation.getCurrentPosition(({coords}) => {
     if (signal.aborted) return;
     const nearby = all.events.filter(event => distance(coords.latitude, coords.longitude, event.venue) <= 30 && (!query || has(event.title, event.venue.name,
       event.venue.address, ...[...event.categories, ...event.tags, ...event.performers].map(item => item.name))));
@@ -196,7 +200,12 @@ export async function discover(root, search, signal) {
     for (const event of nearby) for (const person of event.performers) if (!seen.has(person.id)) seen.set(person.id, [person, event]);
     if (!seen.size) {explain('No linked artists or DJs are playing within 30 km in the next two weeks.'); return;}
     show(...[...seen.values()].map(([person, event]) => nearbyTile(artists.artists.find(a => a.id === person.id) || person, event, genres)));
-  }, () => explain(enable), {enableHighAccuracy: false, maximumAge: 300000, timeout: 8000});
+  }, error => explain(blocked && error.code === 1 ? blocked : enable, () => {
+    explain('Checking your location for upcoming performers.');
+    track.focus({preventScroll: true}); // The button is gone.
+    locate('Location is blocked. Allow it for this site in your browser, then try again.');
+  }), {enableHighAccuracy: false, maximumAge: 300000, timeout: 8000});
+  locate();
 }
 
 // Two songs and a set when both exist; otherwise fill the slots with what there is.

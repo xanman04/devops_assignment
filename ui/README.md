@@ -101,6 +101,12 @@ remain, with the reason:
   without a source link shown as plain text (an empty link is not accessible), a moderator
   button on the profile and a link to add listening references (they replace what
   Assignment 1's Django admin gave staff), and an accessible name on the genre picker list.
+- **Discovery layout (owner's request):** Discover has a compact layout (smaller tiles, one
+  spacing for every row, venue and date on separate lines, a one-line location prompt with a
+  "Use my location" button). Event, genre and artist pages have smaller heroes and tighter cards.
+- **Account page layout (owner's request):** forms are left aligned (Log in and Create account are
+  centred) with tighter fields and one rule, the colour strip, under the title; My events and the collection use smaller cards (three badges a row on
+  phones), and the profile's timeline ends at its last entry.
 - **Demo data, not interface:** the demo accounts' join dates and the names of five unused demo
   venues differ from Assignment 1's.
 - **Wording removed because a production site has no such page:** the event form no longer

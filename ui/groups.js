@@ -306,10 +306,10 @@ export async function detail(root, id, signal) {
   const body = el('div', {class: 'grp-body'});
   const article = styled(el('article', {class: 'grp'}, back,
     el('header', {class: 'grp-hero'}, photo,
-      el('div', {class: 'grp-hero-copy'}, el('p', {class: 'event-kicker'}, 'ATTENDANCE GROUP'), el('h1', {}, group.name), eventLink,
+      el('div', {class: 'grp-hero-copy'}, el('div', {class: 'grp-title'}, el('div', {}, el('p', {class: 'event-kicker'}, 'ATTENDANCE GROUP'), el('h1', {}, group.name)), actions), eventLink,
         el('div', {class: 'grp-desc'}, group.description),
         el('div', {class: 'grp-facts'}, fact('MEMBERS', el('strong', {}, total, ' members'), factDots),
-          fact('JOINING', el('strong', {}, group.joining_mode === 'public' ? 'Public' : 'Approval required')), ownerFact), actions)), body), {'--event-accent': accent()});
+          fact('JOINING', el('strong', {}, group.joining_mode === 'public' ? 'Public' : 'Approval required')), ownerFact))), body), {'--event-accent': accent()});
 
   let dot = null;
   function showActions(info) {
