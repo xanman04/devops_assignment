@@ -34,3 +34,6 @@ its flyer, the five related DJ profiles, their pictures (`ui/assets/djs/`) and t
 accounts use characters from Rick and Morty. Those characters belong to their rights holders; the
 project owner supplied the character art for a non-commercial classroom demonstration, and no
 right to reuse it is granted here.
+
+The "Solo Attenders" demo group photo (`ui/assets/demo/groups/solo-attenders.webp`) is the project
+author's own photograph, shown in the demo with the author's permission.
