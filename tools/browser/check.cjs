@@ -19,6 +19,11 @@ const {chromium} = require(process.env.PLAYWRIGHT_CORE_PATH || 'playwright');
       .filter(([key, value]) => key !== 'bassline-map-camera-v2' || !/^\{"center":\[[-\d.e]+,[-\d.e]+\],"zoom":[\d.e-]+\}$/.test(value)).map(([key]) => key);
     await page.goto(process.env.BROWSER_UI_URL+'/#discover');
     await root.getByRole('heading', {name: 'Discover', exact: true}).waitFor();
+    // The skip link moves focus to the page content and must not change the route.
+    await page.locator('.skip-link').focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => [location.hash, document.activeElement.id].join(' ')), '#discover main-content');
+    await root.getByRole('heading', {name: 'Discover', exact: true}).waitFor();
     await root.getByRole('link', {name: 'Browser <img src=x onerror=alert(1)> night'}).waitFor();
     assert.equal(await root.locator('img[onerror]').count(), 0);
     await page.getByRole('searchbox').fill('absent-query');

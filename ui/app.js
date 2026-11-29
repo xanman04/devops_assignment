@@ -78,6 +78,11 @@ window.addEventListener('waitingchange', event => {
   if (line) line.textContent = event.waiting ? slow : 'Loading…';
   notice.hidden = !event.waiting || Boolean(line);
 });
+// The skip link points at #main-content, which the router would read as a page name; focus main instead.
+document.querySelector('.skip-link')?.addEventListener('click', event => {
+  event.preventDefault();
+  document.querySelector('#main-content')?.focus();
+});
 // Start both services now, so they are likely ready before the first action that needs them.
 wake('discovery'); wake('groups');
 accounts.accountMenu();
