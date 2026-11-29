@@ -57,6 +57,7 @@
   },
   {
    "username": "morty_smith",
+   "avatar": "bundled/avatars/morty_smith.webp",
    "display_name": "Morty Smith",
    "bio": "Aw, geez",
    "instagram_url": "https://www.instagram.com/rickandmorty/",

@@ -184,7 +184,7 @@ See [SERVICE_BOUNDARIES.md](SERVICE_BOUNDARIES.md), [DATA_MIGRATION.md](DATA_MIG
 
 ## Archived Assignment 1
 
-The original monolith is preserved at tag archive/a1-monolith (181474919a9451414fd6a6087e6d681c8a737c0a); read that tag's README for its runtime. CI uses it only for split export/import regression. SCHEMA.md and ROUTES.md describe the historical monolith; current service models and OpenAPI documents describe Assignment 2. The separate local A1 checkout stays at recorded baseline 33bf6d10fa11cfb9a63586dcb4ab2fb33eb8d384; both checkouts share the same remote history.
+The original monolith is preserved at tag archive/a1-monolith (181474919a9451414fd6a6087e6d681c8a737c0a); read that tag's README for its runtime. CI uses it only for split export/import regression. SCHEMA.md describes the historical monolith's database; current service models and OpenAPI documents describe Assignment 2. The separate local A1 checkout stays at recorded baseline 33bf6d10fa11cfb9a63586dcb4ab2fb33eb8d384; both checkouts share the same remote history.
 
 ## Copyright
 

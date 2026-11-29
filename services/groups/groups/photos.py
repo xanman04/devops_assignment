@@ -3,7 +3,7 @@
 from config.images import prepare_image
 
 # Demo pictures shipped with the static UI (under ui/assets). Uploads are named "groups/<random>", so they never match.
-BUNDLED_PHOTOS = frozenset({"demo/groups/smith-family.webp"})
+BUNDLED_PHOTOS = frozenset({"demo/groups/smith-family.webp", "demo/groups/solo-attenders.webp"})
 
 
 def bundled_photo(group):

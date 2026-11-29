@@ -88,6 +88,7 @@ class DemoContentTests(TestCase):
         users = get_user_model().objects
         pictures = {u.username: u.bundled_avatar for u in users.exclude(avatar='')}
         self.assertEqual(pictures['rick_sanchez'], 'demo/avatars/rick_sanchez.webp')
+        self.assertEqual(pictures['morty_smith'], 'demo/avatars/morty_smith.webp')
         self.assertNotIn('demo_sam', pictures)
         # The service image does not carry the UI, so this part runs where the repository is checked out (CI's service job).
         assets = next((p / 'ui' / 'assets' for p in Path(__file__).resolve().parents if (p / 'ui' / 'assets').is_dir()), None)
