@@ -12,4 +12,4 @@ if __name__ == "__main__":
     initialize()
     if os.environ.get("SEED_TAXONOMY", "0") == "1":
         call_command("seed_discovery")
-    serve(get_wsgi_application(), host="0.0.0.0", port=int(os.environ.get("PORT", "8000")))
+    serve(get_wsgi_application(), host="0.0.0.0", port=int(os.environ.get("PORT", "8000")))  # nosec B104 - a container listens on its own interface; ingress limits access

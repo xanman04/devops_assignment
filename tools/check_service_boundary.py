@@ -36,7 +36,7 @@ def request(base, path, data=None, token=None, key=None):
         payload = json.dumps(data).encode()
         headers['Content-Type'] = 'application/json'
     try:
-        with urlopen(Request(base+path, data=payload, headers=headers), timeout=5) as response:
+        with urlopen(Request(base+path, data=payload, headers=headers), timeout=5) as response:  # nosec B310 - base is a localhost URL set by the checks
             return response.status, json.load(response)
     except HTTPError as error:
         return error.code, json.loads(error.read())

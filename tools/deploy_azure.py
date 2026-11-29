@@ -45,7 +45,7 @@ def health(urls, sha):
             if remaining <= 0:
                 break
             try:
-                with urlopen(url+'/health', timeout=min(20, remaining)) as response:
+                with urlopen(url+'/health', timeout=min(20, remaining)) as response:  # nosec B310 - https URL from Terraform output
                     body = json.load(response)
                     if response.status == 200 and body.get('db') == 'ok' and body.get('version') == sha:
                         pending.pop(name)
@@ -79,7 +79,7 @@ def run():
         apply(True)
         host = json.loads(terraform('output', '-json', 'sql_host', capture=True))
         rule = prefix+'-initial-runner'
-        with urlopen('https://api.ipify.org', timeout=15) as response:
+        with urlopen('https://api.ipify.org', timeout=15) as response:  # nosec B310 - literal https URL
             address = response.read(80).decode().strip()
         import ipaddress
         ipaddress.ip_address(address)
@@ -93,7 +93,7 @@ def run():
                 command.extend(['-e', name])
             command.extend([image, 'python', '-'])
             with (ROOT/'tools/initialize_azure_sql.py').open(encoding='utf-8') as script:
-                result = subprocess.run(command, input=script.read(), text=True, env=environment)
+                result = subprocess.run(command, input=script.read(), text=True, env=environment, check=False)
             if result.returncode:
                 raise RuntimeError('Contained SQL identity initialization failed; credentials withheld.')
         finally:

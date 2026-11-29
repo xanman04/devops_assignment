@@ -22,7 +22,7 @@ class SqlServerOwnershipTests(TransactionTestCase):
         other = "groups" if settings.SERVICE_NAME == "discovery" else "discovery"
         with self.assertRaises(DatabaseError):
             with connection.cursor() as cursor:
-                cursor.execute(f"SELECT COUNT(*) FROM [{other}].sys.tables")
+                cursor.execute(f"SELECT COUNT(*) FROM [{other}].sys.tables")  # nosec B608 - one of two literal names, test only
 
 
 class DatabaseUrlTests(SimpleTestCase):

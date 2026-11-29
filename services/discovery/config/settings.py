@@ -16,7 +16,7 @@ TRUST_CONTAINER_APPS_INGRESS = os.environ.get('TRUST_CONTAINER_APPS_INGRESS', '0
 DATA_DIR = BASE_DIR / "data"
 DATA_DIR.mkdir(exist_ok=True)
 DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///" + str(DATA_DIR / "discovery.sqlite3"))
-from .database import database_config
+from .database import database_config  # noqa: E402 - kept beside the setting it builds
 DATABASES = {"default": database_config(DATABASE_URL, test_file=DATA_DIR / "test_discovery.sqlite3")}
 DATABASE_CONNECTION_POOLING = False
 if os.environ.get("SQLSERVER_TEST_MODE") == "1":

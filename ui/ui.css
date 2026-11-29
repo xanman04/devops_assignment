@@ -42,12 +42,11 @@
 .browse-page--discover,.live-main > :is(article,.event-detail,.grp) {margin-inline:0}
 .live-main > .event-detail,.live-main > .genre-detail,.live-main > .dj-detail,.live-main > .grp {max-width:var(--page-width)}
 /* Capped by padding, so the page's background still reaches the window edge. */
-.browse-page--discover {max-width:none;padding-right:max(var(--page-x),calc(100% - var(--page-width) - var(--page-x)))}
+.browse-page--discover {max-width:none}
 .detail-back {width:2rem;height:2rem;margin:0 0 var(--space-3)}
 .discover-masthead {margin-bottom:var(--space-4);padding:0 0 var(--space-3)}.discover-masthead h1 {margin:0 0 var(--space-1);line-height:1.15}.discover-masthead p {font-size:.875rem;line-height:1.4}
-:is(.discover-masthead,.form-page,.grp-page-head,.grp-mine-head,.browse-page,.status-page) h1 {font-size:var(--title-size);letter-spacing:-.035em}
 .form-page h1 {margin:0 0 var(--space-4);padding-bottom:var(--space-3);line-height:1.15}.form-page > .muted {margin:0 0 var(--space-4)}
-:is(.event-hero-copy,.genre-detail-intro,.dj-hero-copy,.grp-hero-copy) h1 {margin:0 0 var(--space-3);font-size:var(--detail-title-size);line-height:1.1}
+:is(.event-hero-copy,.genre-detail-intro,.dj-hero-copy,.grp-hero-copy) h1 {margin:0 0 var(--space-3)}
 /* Sections and cards. */
 .event-kicker,.event-section-kicker {margin-bottom:var(--space-1)}
 .event-section-heading {margin-bottom:var(--heading-gap)}.event-section-heading .muted {margin:0;font-size:.875rem;line-height:1.45}
@@ -119,7 +118,7 @@
 @media(max-width:1100px) {.badge-stage {width:min(84%,20rem);height:auto}}
 @media(pointer:coarse) {.form-page input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]),.form-page select:not([multiple]),.ui-review select {height:2.75rem}.form-page :is(button[type=submit],.form-actions > button),.ui-review button {min-height:2.75rem}.ui-review > .ui-form :is(select,textarea) {font-size:1rem}.live-main :is(.profile-more,.picker-filter,.note-tab,.gchart-chip) {min-height:2rem}}
 @media(min-width:1101px) and (min-height:700px) {
-  .live-main:has(.profile-page),.ui-page:has(> .profile-page) {padding-bottom:var(--space-4)}.profile-page .discover-masthead {margin-bottom:var(--space-4);padding-bottom:var(--space-3)}.profile-page .discover-masthead h1 {margin:0 0 var(--space-1);font-size:var(--title-size)}
+  .live-main:has(.profile-page),.ui-page:has(> .profile-page) {padding-bottom:var(--space-4)}.profile-page .discover-masthead {margin-bottom:var(--space-4);padding-bottom:var(--space-3)}.profile-page .discover-masthead h1 {margin:0 0 var(--space-1)}
   .profile-left > .profile-card {padding:var(--card-pad)}.profile-avatar {width:5.5rem;height:5.5rem;font-size:2.25rem}.profile-main h2 {font-size:1.5rem}.profile-handle {margin-bottom:.375rem}.profile-bio {font-size:.9375rem;margin-bottom:.375rem;-webkit-line-clamp:2}
   .profile-links .dj-social a {width:2.125rem;height:2.125rem}.profile-links .dj-social .live-icon {width:1.125rem;height:1.125rem}
   .profile-stats {margin-top:var(--space-3)}.profile-stats div {padding:.375rem var(--space-3)}.profile-stats dt {font-size:.6875rem}.profile-stats dd {font-size:1.25rem}
@@ -176,7 +175,7 @@
 .browse-page--discover .browse-row-head {margin-bottom:var(--space-1)}.browse-page--discover .browse-row-head h2 {margin:0;font-size:var(--section-title-size)}
 .browse-page--discover .browse-arrows button {width:1.875rem;height:1.875rem;min-height:0}
 .browse-page--discover .browse-track {gap:var(--card-gap);padding:.3125rem 2px 0}
-.browse-page--discover .browse-tile.event-tile {flex-basis:8.5rem;padding:0}
+.browse-page--discover .browse-tile.event-tile {flex-basis:14rem;padding:0}
 .browse-page--discover .event-tile-copy {padding-top:.375rem}.browse-page--discover .event-tile-copy::before {margin-bottom:var(--space-1)}.event-tile-line {display:block}
 .browse-page--discover .event-tile strong {min-height:2.4em;margin-bottom:.125rem;font-size:.8125rem}.browse-page--discover .event-tile small {line-height:1.25}
 .browse-page--discover .event-tile-art-fallback .live-icon {width:3.5rem;height:3.5rem}

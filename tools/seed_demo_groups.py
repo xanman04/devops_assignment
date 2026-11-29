@@ -24,7 +24,7 @@ def call(base, path, data=None, token=None, key=None, attempts=8, method=None):
     body = None if data is None else json.dumps(data).encode()
     for attempt in range(attempts):
         try:
-            with urlopen(Request(base + path, data=body, headers=headers, method=method), timeout=40) as response:
+            with urlopen(Request(base + path, data=body, headers=headers, method=method), timeout=40) as response:  # nosec B310 - base is the service URL given by the operator
                 return json.load(response)
         except HTTPError as error:
             if error.code != 503 or attempt == attempts - 1:

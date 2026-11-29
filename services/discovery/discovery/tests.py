@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone as dt_timezone
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import AnonymousUser, Permission
+from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import TestCase
 from django.utils import timezone
@@ -11,7 +11,7 @@ from django.utils import timezone
 from notifications.models import Notification
 from notifications.services import inbox, mark_read
 from . import services as s
-from .models import DJProfile, Event, EventChange, EventFollow, EventReport, GenreTag, Venue
+from .models import DJProfile, Event, EventChange, EventFollow, GenreTag
 from .forms import EventForm
 
 
@@ -136,7 +136,7 @@ class DiscoveryServicesTests(TestCase):
     def test_failed_notification_rolls_back_event_and_history(self):
         event = self.make_event()
         s.follow_event(actor=self.other, event_id=event.pk)
-        with patch("discovery.services.Notification.objects.bulk_create", side_effect=RuntimeError("write failed")):
+        with patch("notifications.services.Notification.objects.bulk_create", side_effect=RuntimeError("write failed")):
             with self.assertRaises(RuntimeError):
                 self.edit(event, data={}, cancelled=True)
         event.refresh_from_db()
@@ -176,7 +176,7 @@ class DiscoveryServicesTests(TestCase):
         self.assertFalse(s.search_events().exists())
 
     def test_any_all_filters_and_date_overlap(self):
-        event = self.make_event()
+        self.make_event()
         mixed = self.make_event(title="Mixed")
         s.save_event(actor=self.owner, event_id=mixed.pk, data={}, category_ids=[self.house.pk, self.rock.pk], tag_ids=[self.afro.pk])
         self.assertEqual(s.search_events(category_ids=[self.house.pk, self.rock.pk], match="any").count(), 2)

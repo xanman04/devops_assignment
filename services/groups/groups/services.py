@@ -11,7 +11,7 @@ from django.db.models import Count, Max
 from django.utils import timezone
 
 from .context import can_manage, require_permission, require_user, require_event
-from notifications.models import Notification
+from notifications import services as notices
 from .models import AttendanceGroup, GroupBan, GroupHistory, GroupNotice, JoinRequest, Membership, Message
 from .photos import BUNDLED_PHOTOS, prepare_photo
 from .transactions import domain_write
@@ -40,14 +40,6 @@ def _member(actor, group):
     require_user(actor)
     if not group.memberships.filter(user=actor).exists():
         raise PermissionDenied("Only current members may access this conversation.")
-
-
-def _notify(user_id, kind, summary, *, request=None, group=None):
-    notice = Notification(recipient_id=user_id, kind=kind, summary=summary,
-                          join_request=request, group=group)
-    notice.full_clean()
-    notice.save()
-    return notice
 
 
 def visible_groups(*, event_id, actor=None):
@@ -142,8 +134,8 @@ def _leave(group, user, *, announce=True):
         group.owner = successor.user
         group.save(update_fields=["owner", "updated_at"])
         GroupNotice.objects.create(group=group, kind=GroupNotice.Kind.PROMOTED, subject=successor.user)
-        _notify(successor.user_id, Notification.Kind.OWNER_TRANSFER,
-                "You are now the owner of an attendance group.", group=group)
+        notices.notify(successor.user_id, notices.Kind.OWNER_TRANSFER,
+                       "You are now the owner of an attendance group.", group=group)
 
 
 def _delete(group):
@@ -214,7 +206,7 @@ def request_join(*, actor, group_id):
     if existing:
         return existing
     request = JoinRequest.objects.create(group=group, applicant=actor)
-    _notify(group.owner_id, Notification.Kind.GROUP_REQUEST, "Someone requested to join your attendance group.", request=request)
+    notices.notify(group.owner_id, notices.Kind.GROUP_REQUEST, "Someone requested to join your attendance group.", request=request)
     return request
 
 
@@ -232,7 +224,7 @@ def review_request(*, actor, request_id, approve):
     request.status = JoinRequest.Status.APPROVED if approve else JoinRequest.Status.REJECTED
     request.reviewed_by, request.reviewed_at = actor, timezone.now()
     request.save()
-    kind = Notification.Kind.GROUP_OFFER if approve else Notification.Kind.GROUP_REJECTED
+    kind = notices.Kind.GROUP_OFFER if approve else notices.Kind.GROUP_REJECTED
     summary = "Your group request was approved. Accept to join; space is not reserved." if approve else "Your group request was declined."
     if approve and not Membership.objects.filter(user=request.applicant, group__event_id=group.event_id).exists()             and group.memberships.count() < group.capacity:
         # Nothing to give up and there is room, so the owner's approval is enough: add the person now instead of
@@ -240,7 +232,7 @@ def review_request(*, actor, request_id, approve):
         _join(request.applicant, group)
         request.refresh_from_db()
         summary = "Your group request was approved and you have joined the group."
-    _notify(request.applicant_id, kind, summary, request=request)
+    notices.notify(request.applicant_id, kind, summary, request=request)
     return request
 
 
@@ -284,8 +276,8 @@ def remove_member(*, actor, group_id, user_id, ban=False, reason=""):
         raise ValidationError("This user is not a current member.")
     _leave(group, user, announce=False)
     group.join_requests.filter(applicant=user, status__in=["pending", "approved"]).update(status="cancelled")
-    _notify(user.pk, Notification.Kind.MEMBER_BANNED if ban else Notification.Kind.MEMBER_REMOVED,
-            "You were banned from an attendance group." if ban else "You were removed from an attendance group.", group=group)
+    notices.notify(user.pk, notices.Kind.MEMBER_BANNED if ban else notices.Kind.MEMBER_REMOVED,
+                   "You were banned from an attendance group." if ban else "You were removed from an attendance group.", group=group)
     return record if ban else None
 
 

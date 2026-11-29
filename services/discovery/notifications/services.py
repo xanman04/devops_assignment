@@ -1,8 +1,16 @@
 # Copyright © 2026 Xander Chen. All rights reserved.
-"""Recipient-scoped inbox access. Never expose EventChange snapshots here."""
+"""Creating notifications and recipient-scoped inbox access. Never expose EventChange snapshots here."""
 from django.core.exceptions import PermissionDenied
 from django.utils import timezone
 from .models import Notification
+
+
+def event_changed(*, recipient_ids, event_change, summary):
+    """Notify each follower of one recorded event change, in the caller's transaction."""
+    Notification.objects.bulk_create([
+        Notification(recipient_id=user_id, kind=Notification.Kind.EVENT_CHANGE, event_change=event_change, summary=summary)
+        for user_id in recipient_ids
+    ])
 
 
 def inbox(*, actor, unread_only=False):

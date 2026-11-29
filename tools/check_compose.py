@@ -66,7 +66,7 @@ except DatabaseError:
 else:
     raise AssertionError('Cross-database access was granted')
 print('Owned database isolation verified.')
-"""
+"""  # nosec B608 - one of two literal names, disposable stack only
             print(python(service, verify).strip())
         # Credentials are generated inside Discovery and never printed by this checker.
         setup = """
@@ -96,9 +96,9 @@ print(json.dumps({'event_id':event.pk,'owner':issue_token(owner.username,passwor
         group_id = group["id"]
         assert request(groups, f"/api/groups/{group_id}/join/", {}, fixture["guest"])[0] == 200
         assert request(groups, f"/api/groups/{group_id}/messages/", {"body": "Retained"}, fixture["guest"])[0] == 201
-        with urlopen("http://localhost:18080/", timeout=5) as response:
+        with urlopen("http://localhost:18080/", timeout=5) as response:  # nosec B310 - literal URL
             assert response.status == 200
-        with urlopen("http://localhost:18080/config.js", timeout=5) as response:
+        with urlopen("http://localhost:18080/config.js", timeout=5) as response:  # nosec B310 - literal URL
             config = response.read().decode()
             assert discovery in config and groups in config
         migrations = """

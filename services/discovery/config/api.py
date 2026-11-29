@@ -8,7 +8,7 @@ from django.http import JsonResponse
 from django.utils.dateparse import parse_datetime
 from django.views.decorators.http import require_GET, require_http_methods
 from discovery import services
-from discovery.models import Event, GenreCategory, GenreTag, Venue
+from discovery.models import GenreCategory, GenreTag, Venue
 from notifications.models import HealthProbe
 from notifications import services as notices
 from .authentication import InvalidCredential, identity, issue_token

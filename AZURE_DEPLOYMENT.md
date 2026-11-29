@@ -1,22 +1,34 @@
 # Student Azure deployment
 
 Use the professor's November 20 guide, not the older shared-class contract.
-Local course source: `C:/School/devops/class_content/a2-azure-deployment-guide.pdf`.
 The pipeline and initial-setup scripts are committed so their exact commands
 can be reviewed and explained. Nothing below requires sending passwords in chat.
 
 ## Verify the account first
 
-Azure CLI was installed with Microsoft's package:
+Install the Azure CLI with Microsoft's package for the operating system, and the
+GitHub CLI (`gh`, used below) from https://cli.github.com:
 
-```powershell
+```text
+# Windows
 winget install --id Microsoft.AzureCLI --exact
+# macOS
+brew install azure-cli
+# Debian or Ubuntu
+curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash
+```
+
+Then sign in and run the read-only check. The `az`, `gh` and
+`python` commands in this file are the same in PowerShell, bash and zsh (use `python3`
+where `python` is not on the path):
+
+```text
 az login --use-device-code
 python tools/azure_preflight.py
 python tools/azure_preflight.py --subscription <active-student-subscription-id>
 ```
 
-Reopen the terminal after installation. If PATH has not refreshed, call
+Reopen the terminal after installation. On Windows, if PATH has not refreshed, call
 `C:\Program Files\Microsoft SDKs\Azure\CLI2\wbin\az.cmd` explicitly.
 The preflight is read-only: it lists subscriptions, reads the selected offer and
 intersects allowed-region policies. It never selects an account or provisions.
@@ -161,6 +173,9 @@ $env:BROWSER_UI_URL = 'https://xcieu2023ui.z1.web.core.windows.net/'
 $env:DEPLOYED_SHA = '<full deployed SHA from the successful run>'
 node tools/browser/check_live.cjs
 ```
+
+On Linux and macOS the two variables are set with `export BROWSER_UI_URL='...'` and
+`export DEPLOYED_SHA='...'`; the other two commands are the same.
 
 This uses an installed Chrome browser in an isolated headless session. Screenshots
 are local ignored files under `tools/browser/artifacts/live/`. Initial screenshots
