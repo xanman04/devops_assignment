@@ -146,6 +146,9 @@ class GroupsApiTests(TransactionTestCase):
             'joining_mode': 'public', 'bundled_photo': name}, 'guest', key='photo').status_code, 400)
         response = edit(name)
         self.assertEqual((response.status_code, response.json()['bundled_photo']), (200, name))
+        solo = 'demo/groups/solo-attenders.webp'
+        self.assertEqual(edit(solo).json()['bundled_photo'], solo)
+        edit(name)
         # A bundled group has no file here, and ordinary edits must keep working and keep the picture.
         self.assertEqual(self.call(path+'edit/', {'name': 'Renamed'}, method='put').json()['bundled_photo'], name)
         self.assertEqual(self.client.get(path+'photo/').status_code, 404)

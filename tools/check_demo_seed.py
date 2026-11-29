@@ -44,7 +44,7 @@ def run():
             solo, family = first
             assert (solo['members'], solo['messages'], solo['active_bans']) == (4, 5, 0), solo
             assert (family['members'], family['messages'], family['active_bans']) == (6, 0, 1), family
-            assert (solo['photo'], family['photo']) == ('', 'demo/groups/smith-family.webp'), first
+            assert (solo['photo'], family['photo']) == ('demo/groups/solo-attenders.webp', 'demo/groups/smith-family.webp'), first
             status, listed = request(urls['groups'], f"/api/events/{family['event_id']}/groups/")
             assert status == 200 and [g['name'] for g in listed['groups']] == ['Smith Family'], listed
             print('PASS: demo accounts, events and groups load through the real services and repeat without duplicates.')

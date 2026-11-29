@@ -328,7 +328,8 @@
                             "type": "string",
                             "enum": [
                               "",
-                              "demo/groups/smith-family.webp"
+                              "demo/groups/smith-family.webp",
+                              "demo/groups/solo-attenders.webp"
                             ],
                             "description": "Demo picture under the static UI's assets; empty when there is none. Never an uploaded file."
                           },
@@ -3277,7 +3278,8 @@
             "type": "string",
             "enum": [
               "",
-              "demo/groups/smith-family.webp"
+              "demo/groups/smith-family.webp",
+              "demo/groups/solo-attenders.webp"
             ],
             "description": "Demo picture under the static UI's assets; empty when there is none. Never an uploaded file."
           }
@@ -3347,7 +3349,8 @@
             "type": "string",
             "enum": [
               "",
-              "demo/groups/smith-family.webp"
+              "demo/groups/smith-family.webp",
+              "demo/groups/solo-attenders.webp"
             ],
             "description": "The only way to set a group photo: one of the pictures bundled with the static UI, or empty to clear it. Files cannot be uploaded, and any other value is refused."
           }

@@ -74,7 +74,7 @@ chart drawn from the collected cards. Group owners manage bans on the group page
 moderators review venues and reports.
 
 Image upload and cropping are the deliberately deferred pages (ADR 10). The demo accounts'
-avatars and the Smith Family group photo ship as small static files under `ui/assets/demo`
+avatars and the photos of both demo groups ship as small static files under `ui/assets/demo`
 and are shown where Assignment 1 showed them; the services only ever return those reserved
 names, never an uploaded or chosen path.
 
@@ -85,9 +85,8 @@ names, wording and spacing, compared page by page on the same demo data). These 
 remain, with the reason:
 
 - **Uploads (ADR 10):** no avatar, group photo or poster upload fields and no crop screen. Only
-  bundled demo pictures are shown; accounts and groups without one show a letter (this includes
-  one demo avatar and one demo group photo that were left out on purpose), and the Pickle Rick
-  poster is the bundled image. Avatars are shown to signed-in people only, as in Assignment 1.
+  bundled demo pictures are shown; accounts and groups without one show a letter, and the
+  Pickle Rick poster is the bundled image. Avatars are shown to signed-in people only, as in Assignment 1.
 - **Account activity (no activity API):** the page and its links ("Account activity", "View all
   activity and account history", "My requests and followed events") are absent; the APIs give no
   dates for listings, follows or join requests.
